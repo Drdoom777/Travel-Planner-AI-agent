@@ -3,115 +3,529 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WanderWise - Travel Planner</title>
+    <title>WanderWise — AI-Powered Smart Travel Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
 
 <nav class="navbar">
-    <div class="logo">✈ WanderWise</div>
+    <div class="nav-top-row">
+        <a href="#" class="logo" data-page="home">✈ WanderWise <span class="logo-badge">AI</span></a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    </div>
 
-    <div class="nav-links">
-        <a href="#" data-page="home">Home</a>
-        <a href="#" data-page="planner">Plan Trip</a>
-        <a href="#" data-page="trip">My Trip</a>
+    <div class="nav-links" id="navLinks">
+        <a href="#" data-page="home" class="active-nav">Home</a>
+        <a href="#" data-page="planner">Trip Planner</a>
+        <a href="#" data-page="assistant">AI Travel Assistant</a>
+        <a href="#" data-page="finder">Destination Finder</a>
+        <a href="#" data-page="budget">Budget Optimizer</a>
+        <a href="#" data-page="packing">Packing List</a>
+        <a href="#" data-page="saved">Saved Trips</a>
         <a href="#" data-page="weather">Weather</a>
-        <a href="#" data-page="route">Routes</a>
-        <a href="#" data-page="booking">Flights & Hotels</a>
+        <a href="#" data-page="route">Route Explorer</a>
+        <a href="#" data-page="nearby">Nearby Places</a>
+        <a href="#" data-page="booking">Flights, Hotels &amp; Trains</a>
     </div>
 </nav>
 
-<!-- HOME PAGE -->
+<!-- 1. HOME PAGE -->
 <section class="page active" id="home">
     <div class="hero">
         <div class="hero-content">
-            <p class="tagline">YOUR WORLD. YOUR JOURNEY.</p>
+            <p class="tagline">YOUR WORLD. YOUR JOURNEY. POWERED BY SMART TECH.</p>
             <h1>Discover Beyond Boundaries.</h1>
             <p class="subtitle">
-                Explore destinations and create unforgettable journeys
-                with WanderWise.
+                Explore destinations, optimize budgets, generate smart packing checklists,
+                and create unforgettable journeys with WanderWise.
             </p>
-            <button onclick="showPage('planner')">
-                Start Planning →
-            </button>
+            <div class="hero-actions">
+                <button type="button" class="btn" onclick="showPage('planner')">
+                    Start Planning →
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="showPage('assistant')">
+                    Ask AI Assistant 🤖
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="showPage('finder')">
+                    Find Destinations ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="features">
+        <h2>Intelligent Travel Suite</h2>
+        <p class="section-lead">Everything you need for smarter trips, unified in one futuristic workspace.</p>
+        <div class="feature-grid home-suite-grid">
+            <div class="feature-card clickable-card" onclick="showPage('planner')">
+                <h3>🧭 Trip Planner</h3>
+                <p>Generate custom day-by-day itineraries with live route mapping, weather forecasts, and booking links.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('assistant')">
+                <h3>🤖 AI Travel Assistant</h3>
+                <p>Chat for tailored itineraries, destination tips, local dishes, and budget advice in real time.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('finder')">
+                <h3>🌴 Destination Finder</h3>
+                <p>Filter Indian and international getaways by travel style, budget, duration, and weather.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('budget')">
+                <h3>💰 Budget Optimizer</h3>
+                <p>Estimate transport, stay, food, and activity costs with transparent breakdowns and savings tips.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('packing')">
+                <h3>🎒 Smart Packing List</h3>
+                <p>Auto-build categorized packing checklists tailored to weather, season, and trip activities.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('saved')">
+                <h3>📓 Saved Trips &amp; Diary</h3>
+                <p>Store itineraries locally, rate your trips, and record personal memories and travel notes.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('weather')">
+                <h3>🌤 Weather Forecast</h3>
+                <p>Live temperature, wind, humidity, and 7-day forecast powered by Open-Meteo.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('route')">
+                <h3>🗺 Route Explorer</h3>
+                <p>Interactive Leaflet &amp; OSRM driving route maps with distance and estimated travel time.</p>
+            </div>
+            <div class="feature-card clickable-card" onclick="showPage('nearby')">
+                <h3>📍 Nearby Places</h3>
+                <p>Discover real restaurants, cafés, museums, parks, hotels, and attractions via OpenStreetMap.</p>
+            </div>
         </div>
     </div>
 </section>
 
-<!-- PLANNER PAGE -->
+<!-- 2. TRIP PLANNER PAGE -->
 <section class="page" id="planner">
     <div class="planner">
         <h2>Plan Your Next Adventure 🌍</h2>
-        <p>Your next unforgettable journey starts here.</p>
+        <p>Your next unforgettable journey starts here. Generate an itinerary, weather forecast, route map, and booking links.</p>
 
         <form id="travelForm">
-            <label>Starting City</label>
-            <input id="origin" type="text"
-                placeholder="e.g. Bengaluru" required>
+            <label for="origin">Starting City</label>
+            <input id="origin" type="text" placeholder="e.g. Bengaluru" required>
 
-            <label>Destination</label>
-            <input id="destination" type="text"
-                placeholder="e.g. Goa" required>
+            <label for="destination">Destination</label>
+            <input id="destination" type="text" placeholder="e.g. Goa" required>
 
-            <label>Travel Budget (INR)</label>
-            <input id="budget" type="number"
-                placeholder="15000" min="1" required>
+            <label for="plannerBudget">Travel Budget (INR)</label>
+            <input id="plannerBudget" type="number" placeholder="15000" min="1" required>
 
-            <label>Number of Days</label>
-            <input id="days" type="number"
-                placeholder="5" min="1" max="30" required>
+            <label for="days">Number of Days</label>
+            <input id="days" type="number" placeholder="5" min="1" max="30" required>
 
             <button type="submit">Generate My Trip ✨</button>
         </form>
     </div>
 </section>
 
-<!-- TRIP PAGE -->
+<!-- GENERATED TRIP ITINERARY PAGE -->
 <section class="page" id="trip">
-    <div class="planner">
+    <div class="planner wide-panel">
         <h2>📅 Your Trip Itinerary</h2>
         <div id="tripResults">
-            <p>Generate a trip to see your itinerary here.</p>
+            <p class="empty-state">Generate a trip in the Trip Planner to see your itinerary here.</p>
         </div>
     </div>
 </section>
 
-<!-- WEATHER PAGE -->
+<!-- 3. AI TRAVEL ASSISTANT PAGE -->
+<section class="page" id="assistant">
+    <div class="planner wide-panel">
+        <div class="panel-header">
+            <div>
+                <h2>🤖 AI Travel Assistant</h2>
+                <p>Ask about destinations, custom itineraries, local food, transport, budgets, or packing tips.</p>
+            </div>
+            <div class="assistant-header-actions">
+                <span class="info-pill" title="Rule-based assistant structured for future LLM API integration">Rule-Based Engine • AI-Ready</span>
+                <button type="button" class="btn-small btn-danger" id="clearChatBtn">Clear Chat</button>
+            </div>
+        </div>
+
+        <div class="assistant-suggestions" id="assistantSuggestions">
+            <button type="button" class="chip-btn" data-prompt="Plan a 4 day trip to Manali under 15000">Plan a 4-day Manali trip under ₹15,000</button>
+            <button type="button" class="chip-btn" data-prompt="Best beach destinations in India">Best beach destinations in India</button>
+            <button type="button" class="chip-btn" data-prompt="What food should I try in Jaipur?">Must-try food in Jaipur</button>
+            <button type="button" class="chip-btn" data-prompt="How to save money on an international trip?">Budget-saving travel tips</button>
+        </div>
+
+        <div class="chat-window" id="chatMessages" aria-live="polite"></div>
+
+        <form id="assistantForm" class="chat-input-row" novalidate>
+            <input id="assistantInput" type="text" placeholder="Ask WanderWise anything about your trip..." maxlength="1000" autocomplete="off">
+            <button type="submit" id="assistantSendBtn">Send ➤</button>
+        </form>
+        <p id="assistantError" class="assistant-feedback hidden" role="alert"></p>
+    </div>
+</section>
+
+<!-- 4. SMART DESTINATION FINDER PAGE -->
+<section class="page" id="finder">
+    <div class="planner wide-panel">
+        <h2>🌴 Smart Destination Finder</h2>
+        <p>Tell us your preferences and discover curated India &amp; international destinations.</p>
+
+        <form id="finderForm" class="grid-form">
+            <div class="form-field">
+                <label for="finderType">Preferred Travel Type</label>
+                <select id="finderType" required>
+                    <option value="adventure">Adventure</option>
+                    <option value="beaches">Beaches</option>
+                    <option value="mountains">Mountains</option>
+                    <option value="historical">Historical</option>
+                    <option value="nature">Nature</option>
+                    <option value="shopping">Shopping</option>
+                    <option value="relaxation">Relaxation</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="finderBudget">Total Budget (INR)</label>
+                <input id="finderBudget" type="number" min="1000" value="25000" placeholder="25000" required>
+            </div>
+
+            <div class="form-field">
+                <label for="finderDays">Number of Travel Days</label>
+                <input id="finderDays" type="number" min="1" max="30" value="5" placeholder="5" required>
+            </div>
+
+            <div class="form-field">
+                <label for="finderWeather">Preferred Weather</label>
+                <select id="finderWeather" required>
+                    <option value="any">Any Weather</option>
+                    <option value="pleasant">Pleasant</option>
+                    <option value="warm">Warm</option>
+                    <option value="tropical">Tropical</option>
+                    <option value="cool">Cool</option>
+                    <option value="cold">Cold</option>
+                    <option value="snowy">Snowy</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="finderScope">Travel Scope</label>
+                <select id="finderScope" required>
+                    <option value="all">Both Domestic &amp; International</option>
+                    <option value="domestic">Domestic (India)</option>
+                    <option value="international">International</option>
+                </select>
+            </div>
+
+            <div class="form-field form-submit-wrap">
+                <button type="submit">Find Best Destinations 🔍</button>
+            </div>
+        </form>
+
+        <div id="finderResults" class="results-area">
+            <p class="empty-state">Choose your preferences above and click "Find Best Destinations" to get personalized picks.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 5. BUDGET OPTIMIZER PAGE -->
+<section class="page" id="budget">
+    <div class="planner wide-panel">
+        <h2>💰 Travel Budget Optimizer</h2>
+        <p>Calculate an approximate cost breakdown and receive personalized money-saving recommendations.</p>
+
+        <form id="budgetForm" class="grid-form" novalidate>
+            <div class="form-field">
+                <label for="budgetOrigin">Starting Location</label>
+                <input id="budgetOrigin" type="text" placeholder="e.g. Bengaluru" required>
+            </div>
+
+            <div class="form-field">
+                <label for="budgetDestination">Destination</label>
+                <input id="budgetDestination" type="text" placeholder="e.g. Kerala" required>
+            </div>
+
+            <div class="form-field">
+                <label for="budgetTravelers">Number of Travellers</label>
+                <input id="budgetTravelers" type="number" min="1" max="50" value="2" required>
+            </div>
+
+            <div class="form-field">
+                <label for="budgetDays">Number of Travel Days</label>
+                <input id="budgetDays" type="number" min="1" max="60" value="5" required>
+            </div>
+
+            <div class="form-field">
+                <label for="budgetAmount">Total Available Budget (INR)</label>
+                <input id="budgetAmount" type="number" min="500" value="20000" required>
+            </div>
+
+            <div class="form-field">
+                <label for="budgetPreference">Travel Style</label>
+                <select id="budgetPreference" required>
+                    <option value="budget">Budget</option>
+                    <option value="standard" selected>Standard</option>
+                    <option value="luxury">Luxury</option>
+                </select>
+            </div>
+
+            <div class="form-field form-full-span">
+                <button type="submit" id="calculateBudgetBtn">Calculate My Travel Budget 💰</button>
+            </div>
+        </form>
+
+        <p id="budgetValidationError" class="assistant-feedback hidden" role="alert"></p>
+
+        <div id="budgetResults" class="results-area">
+            <p class="empty-state">Enter your trip details above and click "Calculate My Travel Budget" to view your approximate cost breakdown.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 6. SMART PACKING LIST PAGE -->
+<section class="page" id="packing">
+    <div class="planner wide-panel">
+        <h2>🎒 Smart Packing List</h2>
+        <p>Automatically generate a categorized checklist and track every item before departure.</p>
+
+        <form id="packingForm" class="grid-form">
+            <div class="form-field">
+                <label for="packingDestination">Destination</label>
+                <input id="packingDestination" type="text" placeholder="e.g. Manali" required>
+            </div>
+
+            <div class="form-field">
+                <label for="packingDays">Number of Travel Days</label>
+                <input id="packingDays" type="number" min="1" max="60" value="5" required>
+            </div>
+
+            <div class="form-field">
+                <label for="packingWeather">Weather Conditions</label>
+                <select id="packingWeather" required>
+                    <option value="pleasant">Pleasant</option>
+                    <option value="hot">Hot / Sunny</option>
+                    <option value="cold">Cold</option>
+                    <option value="snowy">Snowy</option>
+                    <option value="rainy">Rainy</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="packingType">Travel Type</label>
+                <select id="packingType" required>
+                    <option value="relaxation">Relaxation</option>
+                    <option value="adventure">Adventure</option>
+                    <option value="beaches">Beaches</option>
+                    <option value="mountains">Mountains</option>
+                    <option value="historical">Historical</option>
+                    <option value="nature">Nature</option>
+                    <option value="shopping">Shopping</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="packingSeason">Season</label>
+                <select id="packingSeason" required>
+                    <option value="spring">Spring</option>
+                    <option value="summer">Summer</option>
+                    <option value="monsoon">Monsoon</option>
+                    <option value="autumn">Autumn</option>
+                    <option value="winter">Winter</option>
+                </select>
+            </div>
+
+            <div class="form-field form-submit-wrap">
+                <button type="submit">Generate Packing List ✅</button>
+            </div>
+        </form>
+
+        <div id="packingWorkspace" class="results-area"></div>
+    </div>
+</section>
+
+<!-- 7. SAVED TRIPS & TRAVEL DIARY PAGE -->
+<section class="page" id="saved">
+    <div class="planner wide-panel">
+        <div class="panel-header">
+            <div>
+                <h2>📓 Saved Trips &amp; Travel Diary</h2>
+                <p>Save your generated itineraries, rate your journeys, and capture memories locally.</p>
+            </div>
+            <button type="button" class="btn-small" id="toggleManualTripBtn">+ Add Custom Trip</button>
+        </div>
+
+        <form id="manualTripForm" class="glass-subpanel hidden">
+            <h3>Save a Trip Manually</h3>
+            <div class="grid-form">
+                <div class="form-field">
+                    <label for="manualTripTitle">Custom Trip Title</label>
+                    <input id="manualTripTitle" type="text" placeholder="e.g. Winter Escape to Manali" required>
+                </div>
+                <div class="form-field">
+                    <label for="manualTripOrigin">Starting City</label>
+                    <input id="manualTripOrigin" type="text" placeholder="e.g. Delhi">
+                </div>
+                <div class="form-field">
+                    <label for="manualTripDestination">Destination</label>
+                    <input id="manualTripDestination" type="text" placeholder="e.g. Manali" required>
+                </div>
+                <div class="form-field">
+                    <label for="manualTripDates">Travel Dates</label>
+                    <input id="manualTripDates" type="text" placeholder="e.g. Dec 20 – Dec 25, 2026" required>
+                </div>
+                <div class="form-field">
+                    <label for="manualTripBudget">Budget (INR)</label>
+                    <input id="manualTripBudget" type="number" min="1" placeholder="20000" required>
+                </div>
+                <div class="form-field">
+                    <label for="manualTripDays">Days</label>
+                    <input id="manualTripDays" type="number" min="1" max="60" value="4" required>
+                </div>
+            </div>
+            <label for="manualTripNotes">Personal Notes</label>
+            <textarea id="manualTripNotes" rows="2" placeholder="Places to see, stay ideas, reminders..."></textarea>
+            <div class="inline-actions">
+                <button type="submit">Save Trip 💾</button>
+                <button type="button" class="btn-small btn-secondary-action" id="cancelManualTripBtn">Cancel</button>
+            </div>
+        </form>
+
+        <div id="savedTripsList" class="results-area"></div>
+    </div>
+</section>
+
+<!-- 8. WEATHER PAGE -->
 <section class="page" id="weather">
-    <div class="planner">
+    <div class="planner wide-panel">
         <h2>🌤 Destination Weather</h2>
+        <form id="quickWeatherForm" class="inline-search-form">
+            <input id="quickWeatherInput" type="text" placeholder="Check weather for any city (e.g. Manali, Tokyo)..." required>
+            <button type="submit">Check Weather</button>
+        </form>
         <div id="weatherResults">
-            <p>Your destination weather will appear here.</p>
+            <p class="empty-state">Your destination weather will appear here after trip generation, or search any city above.</p>
         </div>
     </div>
 </section>
 
-<!-- ROUTE PAGE -->
+<!-- 9. ROUTE EXPLORER PAGE -->
 <section class="page" id="route">
-    <div class="planner">
-        <h2>🗺 Your Driving Route</h2>
+    <div class="planner wide-panel">
+        <h2>🗺 Route Explorer</h2>
         <div id="routeResults">
-            <p>Your route will appear here after trip generation.</p>
+            <p class="empty-state">Your driving route will appear here after trip generation.</p>
         </div>
         <div id="routeMap"></div>
     </div>
 </section>
 
-<!-- BOOKING PAGE -->
+<!-- 10. NEARBY PLACES EXPLORER PAGE -->
+<section class="page" id="nearby">
+    <div class="planner wide-panel">
+        <h2>📍 Nearby Places Explorer</h2>
+        <p>Discover real restaurants, cafés, attractions, hotels, museums, shopping areas, and parks via OpenStreetMap.</p>
+
+        <form id="nearbyForm" class="nearby-controls">
+            <div class="form-field">
+                <label for="nearbyDestination">Destination / City</label>
+                <input id="nearbyDestination" type="text" placeholder="e.g. Jaipur, Goa, Paris" required>
+            </div>
+
+            <div class="form-field">
+                <label for="nearbyCategory">Category</label>
+                <select id="nearbyCategory">
+                    <option value="all">All Categories</option>
+                    <option value="restaurant">Restaurants</option>
+                    <option value="cafe">Cafes</option>
+                    <option value="attraction">Tourist Attractions</option>
+                    <option value="hotel">Hotels</option>
+                    <option value="museum">Museums</option>
+                    <option value="shopping">Shopping Areas</option>
+                    <option value="park">Parks</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="nearbyQuery">Filter by Name / Keyword</label>
+                <input id="nearbyQuery" type="text" placeholder="Optional filter (e.g. fort, coffee)">
+            </div>
+
+            <div class="form-field form-submit-wrap">
+                <button type="submit">Explore Places 📍</button>
+            </div>
+        </form>
+
+        <div class="nearby-filter-pills" id="nearbyFilterPills">
+            <button type="button" class="chip-btn active-chip" data-category="all">All</button>
+            <button type="button" class="chip-btn" data-category="restaurant">Restaurants</button>
+            <button type="button" class="chip-btn" data-category="cafe">Cafes</button>
+            <button type="button" class="chip-btn" data-category="attraction">Attractions</button>
+            <button type="button" class="chip-btn" data-category="hotel">Hotels</button>
+            <button type="button" class="chip-btn" data-category="museum">Museums</button>
+            <button type="button" class="chip-btn" data-category="shopping">Shopping</button>
+            <button type="button" class="chip-btn" data-category="park">Parks</button>
+        </div>
+
+        <div id="nearbyStatus" class="results-area">
+            <p class="empty-state">Enter a destination above to view nearby places on the interactive map.</p>
+        </div>
+
+        <div id="nearbyMap" class="hidden"></div>
+        <div id="nearbyResults" class="results-area"></div>
+    </div>
+</section>
+
+<!-- 11. FLIGHTS, HOTELS AND TRAIN BOOKING PAGE -->
 <section class="page" id="booking">
-    <div class="planner">
-        <h2>✈ Flights & Hotels</h2>
+    <div class="planner wide-panel">
+        <h2>✈ Flights, Hotels &amp; Train Booking</h2>
         <div id="bookingResults">
-            <p>Generate a trip to see booking options here.</p>
+            <p class="empty-state">Generate a trip in the Trip Planner to see personalized booking links, or use the quick Indian Railways search below.</p>
+            <div class="feature-card standalone-train-card">
+                <h3>🚆 Quick Train Search</h3>
+                <p>Search Indian Railways trains and reserve your seats on IRCTC.</p>
+                <label for="trainFrom">From Station / City</label>
+                <input id="trainFrom" placeholder="Enter starting station">
+                <label for="trainTo">To Station / City</label>
+                <input id="trainTo" placeholder="Enter destination station">
+                <label for="trainDate">Journey Date</label>
+                <input type="date" id="trainDate">
+                <button type="button" onclick="searchTrains()">Search Trains 🚆</button>
+            </div>
+            <div id="trainMessage"></div>
         </div>
     </div>
 </section>
 
+<!-- SAVE TRIP MODAL -->
+<div class="modal-backdrop hidden" id="saveTripModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="modal-card">
+        <h3 id="saveModalTitle">💾 Save Trip to Your Collection</h3>
+        <form id="saveTripModalForm">
+            <label for="modalTripTitle">Custom Trip Title</label>
+            <input id="modalTripTitle" type="text" required placeholder="e.g. Summer Goa Getaway">
+
+            <label for="modalTripDates">Travel Dates</label>
+            <input id="modalTripDates" type="text" placeholder="e.g. Nov 12 – Nov 16, 2026" required>
+
+            <label for="modalTripNotes">Initial Notes</label>
+            <textarea id="modalTripNotes" rows="3" placeholder="Add trip reminders or wish-list spots..."></textarea>
+
+            <div class="inline-actions">
+                <button type="submit">Save Trip ✓</button>
+                <button type="button" class="btn-small btn-secondary-action" id="closeSaveModalBtn">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toastNotification" class="toast hidden" role="status" aria-live="polite"></div>
+
 <footer>
-    <p>© 2026 WanderWise | Explore Without Limits 🌍</p>
+    <p>© 2026 WanderWise | AI-Powered Smart Travel Planner 🌍</p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
