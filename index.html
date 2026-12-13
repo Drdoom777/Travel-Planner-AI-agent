@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WanderWise - Travel Planner</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">✈ WanderWise</div>
+
+    <div class="nav-links">
+        <a href="#" data-page="home">Home</a>
+        <a href="#" data-page="planner">Plan Trip</a>
+        <a href="#" data-page="trip">My Trip</a>
+        <a href="#" data-page="weather">Weather</a>
+        <a href="#" data-page="route">Routes</a>
+        <a href="#" data-page="booking">Flights & Hotels</a>
+    </div>
+</nav>
+
+<!-- HOME PAGE -->
+<section class="page active" id="home">
+    <div class="hero">
+        <div class="hero-content">
+            <p class="tagline">YOUR WORLD. YOUR JOURNEY.</p>
+            <h1>Discover Beyond Boundaries.</h1>
+            <p class="subtitle">
+                Explore destinations and create unforgettable journeys
+                with WanderWise.
+            </p>
+            <button onclick="showPage('planner')">
+                Start Planning →
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- PLANNER PAGE -->
+<section class="page" id="planner">
+    <div class="planner">
+        <h2>Plan Your Next Adventure 🌍</h2>
+        <p>Your next unforgettable journey starts here.</p>
+
+        <form id="travelForm">
+            <label>Starting City</label>
+            <input id="origin" type="text"
+                placeholder="e.g. Bengaluru" required>
+
+            <label>Destination</label>
+            <input id="destination" type="text"
+                placeholder="e.g. Goa" required>
+
+            <label>Travel Budget (INR)</label>
+            <input id="budget" type="number"
+                placeholder="15000" min="1" required>
+
+            <label>Number of Days</label>
+            <input id="days" type="number"
+                placeholder="5" min="1" max="30" required>
+
+            <button type="submit">Generate My Trip ✨</button>
+        </form>
+    </div>
+</section>
+
+<!-- TRIP PAGE -->
+<section class="page" id="trip">
+    <div class="planner">
+        <h2>📅 Your Trip Itinerary</h2>
+        <div id="tripResults">
+            <p>Generate a trip to see your itinerary here.</p>
+        </div>
+    </div>
+</section>
+
+<!-- WEATHER PAGE -->
+<section class="page" id="weather">
+    <div class="planner">
+        <h2>🌤 Destination Weather</h2>
+        <div id="weatherResults">
+            <p>Your destination weather will appear here.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ROUTE PAGE -->
+<section class="page" id="route">
+    <div class="planner">
+        <h2>🗺 Your Driving Route</h2>
+        <div id="routeResults">
+            <p>Your route will appear here after trip generation.</p>
+        </div>
+        <div id="routeMap"></div>
+    </div>
+</section>
+
+<!-- BOOKING PAGE -->
+<section class="page" id="booking">
+    <div class="planner">
+        <h2>✈ Flights & Hotels</h2>
+        <div id="bookingResults">
+            <p>Generate a trip to see booking options here.</p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>© 2026 WanderWise | Explore Without Limits 🌍</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

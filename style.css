@@ -1,0 +1,834 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #f8fafc;
+    color: #263238;
+}
+
+/* Navigation */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    background: white;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #087e8b;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #333;
+    margin-left: 28px;
+    font-weight: 600;
+}
+
+/* Hero section */
+
+.hero {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    padding: 70px 10%;
+    background:
+        linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.1)),
+        url("https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1")
+        center/cover;
+    color: white;
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.tagline {
+    color: #8df0df;
+    letter-spacing: 4px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.hero h1 {
+    font-size: 55px;
+    line-height: 1.2;
+    margin-bottom: 20px;
+}
+
+.subtitle {
+    font-size: 18px;
+    line-height: 1.7;
+    margin-bottom: 30px;
+}
+
+.btn {
+    display: inline-block;
+    background: #08a6a6;
+    color: white;
+    padding: 15px 30px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/* Travel planner */
+
+.planner {
+    max-width: 700px;
+    margin: 70px auto;
+    padding: 40px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px rgba(0,0,0,.08);
+}
+
+.planner h2,
+.features h2 {
+    text-align: center;
+    color: #087e8b;
+    margin-bottom: 15px;
+}
+
+.planner > p {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    font-weight: 600;
+    margin: 12px 0 7px;
+}
+
+input {
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+input:focus {
+    outline: 2px solid #08a6a6;
+}
+
+button {
+    margin-top: 25px;
+    padding: 16px;
+    background: #087e8b;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover,
+.btn:hover {
+    background: #065d68;
+}
+
+/* Features */
+
+.features {
+    padding: 60px 8%;
+    background: #eaf6f6;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-top: 35px;
+}
+
+.feature-card {
+    background: white;
+    padding: 30px 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,.05);
+}
+
+.feature-card h3 {
+    margin-bottom: 12px;
+    color: #087e8b;
+}
+
+.feature-card p {
+    color: #666;
+    line-height: 1.6;
+}
+
+/* Results */
+
+#results {
+    margin-top: 25px;
+}
+
+/* Footer */
+
+footer {
+    text-align: center;
+    padding: 25px;
+    background: #173b43;
+    color: white;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 700px) {
+    .navbar {
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .nav-links a {
+        margin: 0 8px;
+    }
+
+    .hero h1 {
+        font-size: 38px;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .planner {
+        margin: 35px 15px;
+        padding: 25px;
+    }
+}
+#routeMap {
+    width: 100%;
+    height: 400px;
+    margin-top: 20px;
+    border-radius: 12px;
+    z-index: 1;
+}
+.weather-card {
+    background: linear-gradient(135deg, #dff6ff, #e8f5e9);
+    padding: 30px;
+    margin: 25px 0;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.weather-card h1 {
+    font-size: 55px;
+    color: #087e8b;
+    margin: 15px 0;
+}
+
+.weather-card h3 {
+    margin: 15px 0;
+    color: #087e8b;
+}
+
+.weather-card p {
+    margin: 10px 0;
+}
+
+.weather-card small {
+    display: block;
+    margin-top: 20px;
+    color: #555;
+}
+/* ===== WANDERWISE 3D UPGRADE ===== */
+
+body {
+    background: #071525;
+    color: #f4fbff;
+}
+
+/* Navigation */
+
+.navbar {
+    background: rgba(10, 30, 50, 0.9);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+
+.logo {
+    color: #42e8d5;
+    text-shadow: 0 0 15px #42e8d577;
+}
+
+.nav-links a {
+    color: white;
+    transition: 0.3s;
+}
+
+.nav-links a:hover {
+    color: #42e8d5;
+}
+
+/* Hero */
+
+.hero {
+    min-height: 620px;
+    background:
+        linear-gradient(90deg, rgba(3,15,30,.85), rgba(3,15,30,.15)),
+        url("https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1")
+        center/cover;
+    perspective: 1000px;
+}
+
+.hero-content {
+    animation: floatIn 1.2s ease;
+}
+
+.hero h1 {
+    color: white;
+    text-shadow: 0 5px 25px rgba(0,0,0,.5);
+}
+
+.tagline {
+    color: #42e8d5;
+}
+
+.btn {
+    background: linear-gradient(135deg, #42e8d5, #087eaa);
+    box-shadow: 0 8px 0 #07566b,
+                0 15px 30px #00cdb555;
+    transition: 0.3s;
+}
+
+.btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 0 #07566b,
+                0 20px 35px #00cdb577;
+}
+
+/* Planner */
+
+.planner {
+    background: linear-gradient(145deg, #142e49, #091a2d);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 22px;
+    box-shadow:
+        0 20px 50px rgba(0,0,0,.45),
+        inset 0 1px 1px rgba(255,255,255,.1);
+    color: white;
+    transform: perspective(1000px) rotateX(1deg);
+}
+
+.planner h2,
+.features h2 {
+    color: #42e8d5;
+}
+
+.planner > p {
+    color: #b9cbd8;
+}
+
+label {
+    color: #e8f7ff;
+}
+
+input {
+    background: #091c30;
+    color: white;
+    border: 1px solid #31516a;
+    transition: 0.3s;
+}
+
+input:focus {
+    border-color: #42e8d5;
+    box-shadow: 0 0 15px #42e8d555;
+}
+
+/* 3D buttons */
+
+button {
+    background: linear-gradient(135deg, #42e8d5, #087eaa);
+    box-shadow: 0 6px 0 #07566b,
+                0 12px 25px #00cdb533;
+    transition: 0.25s;
+}
+
+button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 0 #07566b,
+                0 18px 30px #00cdb555;
+}
+
+/* 3D feature cards */
+
+.features {
+    background: linear-gradient(180deg, #071525, #102d46);
+}
+
+.feature-grid {
+    perspective: 1000px;
+}
+
+.feature-card {
+    background: linear-gradient(145deg, #1b3c59, #0c2035);
+    color: white;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 18px;
+    box-shadow: 0 12px 25px rgba(0,0,0,.3);
+    transition: transform .35s, box-shadow .35s;
+}
+
+.feature-card:hover {
+    transform: translateY(-12px) rotateX(5deg) rotateY(-3deg);
+    box-shadow: 0 25px 40px rgba(0,0,0,.5),
+                0 0 20px #42e8d522;
+}
+
+.feature-card h3 {
+    color: #42e8d5;
+}
+
+.feature-card p {
+    color: #c6d9e8;
+}
+
+/* Weather glass card */
+
+.weather-card {
+    background: linear-gradient(
+        135deg,
+        rgba(30,100,130,.65),
+        rgba(12,35,65,.9)
+    );
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 22px;
+    box-shadow: 0 15px 40px rgba(0,0,0,.35);
+    color: white;
+}
+
+.weather-card h1,
+.weather-card h2,
+.weather-card h3 {
+    color: #42e8d5;
+}
+
+/* Map */
+
+#routeMap {
+    border: 2px solid #42e8d5;
+    border-radius: 18px;
+    box-shadow: 0 15px 35px rgba(0,0,0,.4);
+    overflow: hidden;
+}
+
+/* Results */
+
+#results {
+    color: white;
+}
+
+#results h2,
+#results h3 {
+    color: #42e8d5;
+    margin-top: 20px;
+}
+
+#results a {
+    color: #42e8d5;
+    font-weight: bold;
+}
+
+/* Footer */
+
+footer {
+    background: #030c17;
+    color: #a9c4d6;
+    border-top: 1px solid #31516a;
+}
+
+/* Animation */
+
+@keyframes floatIn {
+    from {
+        opacity: 0;
+        transform: translateY(35px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+    .hero {
+        min-height: 500px;
+    }
+
+    .planner {
+        transform: none;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+/* ===== FULL WEBSITE BACKGROUND ===== */
+
+body {
+    background:
+        linear-gradient(
+            rgba(3, 15, 30, 0.78),
+            rgba(3, 15, 30, 0.88)
+        ),
+        url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b")
+        center center / cover fixed no-repeat;
+
+    background-color: #071525;
+}
+
+/* Transparent sections to reveal background */
+
+.features {
+    background: rgba(5, 22, 40, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+/* Glass effect on planner */
+
+.planner {
+    background: rgba(13, 38, 60, 0.82);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* Transparent navbar */
+
+.navbar {
+    background: rgba(5, 20, 35, 0.85);
+    backdrop-filter: blur(20px);
+}
+
+/* Beautiful glass cards */
+
+.feature-card {
+    background: rgba(20, 53, 78, 0.82);
+    backdrop-filter: blur(12px);
+}
+
+/* Footer */
+
+footer {
+    background: rgba(3, 12, 23, 0.95);
+}
+/* =================================
+   WANDERWISE 3D ANIMATED WORLD
+================================= */
+
+html {
+    background: #030b20;
+}
+
+body {
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+    overflow-x: hidden;
+}
+
+/* Animated space background */
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background:
+        radial-gradient(2px 2px at 10% 20%, white 99%, transparent),
+        radial-gradient(2px 2px at 80% 30%, #42e8d5 99%, transparent),
+        radial-gradient(2px 2px at 40% 70%, white 99%, transparent),
+        radial-gradient(2px 2px at 65% 85%, white 99%, transparent),
+        radial-gradient(3px 3px at 90% 65%, #42e8d5 99%, transparent),
+        radial-gradient(2px 2px at 25% 90%, white 99%, transparent);
+
+    background-size: 350px 350px;
+    animation: starMovement 35s linear infinite;
+}
+
+/* Floating 3D planet */
+
+body::before {
+    content: "";
+    position: fixed;
+    width: min(42vw, 440px);
+    aspect-ratio: 1;
+    right: -100px;
+    top: 20%;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+
+    background:
+        repeating-linear-gradient(
+            90deg,
+            transparent 0px,
+            transparent 35px,
+            rgba(130,255,235,.15) 36px,
+            transparent 38px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            transparent 0px,
+            transparent 35px,
+            rgba(130,255,235,.12) 36px,
+            transparent 38px
+        ),
+        radial-gradient(
+            circle at 30% 25%,
+            #9cffe8 0%,
+            #159eac 15%,
+            #07517f 45%,
+            #06152e 75%
+        );
+
+    box-shadow:
+        inset -35px -25px 70px #020817,
+        inset 15px 10px 40px rgba(100,255,240,.35),
+        0 0 45px rgba(36,222,220,.35),
+        0 0 100px rgba(25,100,255,.2);
+
+    animation: planetFloat 9s ease-in-out infinite;
+}
+
+/* Floating animation */
+
+@keyframes planetFloat {
+    0%, 100% {
+        transform: translateY(0) rotate(-8deg);
+    }
+
+    50% {
+        transform: translateY(-35px) rotate(8deg);
+    }
+}
+
+/* Moving stars */
+
+@keyframes starMovement {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 350px 350px;
+    }
+}
+
+/* Glass-style website sections */
+
+.navbar {
+    background: rgba(5, 18, 42, .72) !important;
+    backdrop-filter: blur(20px);
+}
+
+.planner {
+    background: rgba(13, 35, 65, .78) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(100,255,240,.2);
+}
+
+.feature-card {
+    background: rgba(17, 44, 75, .78) !important;
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(100,255,240,.18);
+}
+
+.features {
+    background: rgba(3, 15, 35, .45) !important;
+}
+
+/* Responsive planet */
+
+@media (max-width: 700px) {
+    body::before {
+        width: 230px;
+        right: -120px;
+        top: 15%;
+    }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    body::before,
+    body::after {
+        animation: none;
+    }
+}
+/* MULTI-PAGE WANDERWISE DESIGN */
+
+.page {
+    display: none;
+    min-height: 85vh;
+    padding: 50px 6%;
+    animation: pageEnter 0.5s ease;
+}
+
+.page.active {
+    display: block;
+}
+
+@keyframes pageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.nav-links a {
+    margin: 0;
+}
+
+.page .planner {
+    max-width: 950px;
+    margin: 35px auto;
+}
+
+#routeMap {
+    width: 100%;
+    height: 450px;
+    border-radius: 15px;
+    margin-top: 25px;
+}
+
+#tripResults,
+#weatherResults,
+#routeResults,
+#bookingResults {
+    line-height: 2;
+    color: white;
+}
+
+@media(max-width: 700px) {
+    .nav-links {
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .page {
+        padding: 20px 12px;
+    }
+}
+/* =================================
+   TRANSPARENT WANDERWISE BACKGROUNDS
+================================= */
+
+.page {
+    position: relative;
+    min-height: 90vh;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    overflow: hidden;
+}
+
+/* HOME */
+#home {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.20), rgba(0, 0, 0, 0.35)),
+        url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b");
+}
+
+/* PLANNER */
+#planner {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.40)),
+        url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e");
+}
+
+/* MY TRIP */
+#trip {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.40)),
+        url("https://images.unsplash.com/photo-1516483638261-f4dbaf036963");
+}
+
+/* WEATHER */
+#weather {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.20), rgba(0, 0, 0, 0.35)),
+        url("https://images.unsplash.com/photo-1534088568595-a066f410bcda");
+}
+
+/* DRIVING ROUTE */
+#route {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.40)),
+        url("https://images.unsplash.com/photo-1464219789935-c2d9d9aba644");
+}
+
+/* FLIGHTS AND HOTELS */
+#booking {
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.20), rgba(0, 0, 0, 0.35)),
+        url("https://images.unsplash.com/photo-1436491865332-7a61a109cc05");
+}
+
+/* TRANSPARENT GLASS CARDS */
+.page .planner,
+.page .feature-card,
+.page .weather-card {
+    background: rgba(5, 15, 30, 0.55) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* MOBILE */
+@media (max-width: 700px) {
+    .page {
+        background-attachment: scroll;
+    }
+}
