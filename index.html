@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WanderWise — AI-Powered Smart Travel Planner</title>
+    <title>WanderWise – AI-Powered Travel Planner</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +15,12 @@
 
 <nav class="navbar">
     <div class="nav-top-row">
-        <a href="#" class="logo" data-page="home">✈ WanderWise <span class="logo-badge">AI</span></a>
+        <div class="nav-brand-group">
+            <img src="assets/images/college-logo.jpg"
+                 alt="Guru Nanak Dev Engineering College, Bidar Official Logo"
+                 class="nav-college-logo">
+            <a href="#" class="logo" data-page="home">✈ WanderWise <span class="logo-badge">AI</span></a>
+        </div>
         <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
     </div>
 
@@ -30,16 +35,43 @@
         <a href="#" data-page="weather">Weather</a>
         <a href="#" data-page="route">Route Explorer</a>
         <a href="#" data-page="nearby">Nearby Places</a>
-        <a href="#" data-page="booking">Flights, Hotels &amp; Trains</a>
+        <a href="#" data-page="transport">Transport Availability</a>
+        <a href="#" data-page="booking">Flights, Hotels, Buses &amp; Trains</a>
+        <a href="#ourTeamSection" id="navOurTeamLink">Our Team</a>
     </div>
 </nav>
 
 <!-- 1. HOME PAGE -->
 <section class="page active" id="home">
     <div class="hero">
-        <div class="hero-content">
+        <div class="hero-sky-stage" aria-hidden="true">
+            <div class="sky-cloud cloud-1"></div>
+            <div class="sky-cloud cloud-2"></div>
+            <div class="sky-cloud cloud-3"></div>
+            <div class="hero-plane-track">
+                <div class="lottie-slot hero-plane-lottie" id="lottieHomePlane" data-lottie="animations/airplane-flight.json" data-fallback="plane"></div>
+            </div>
+            <div class="hero-globe-wrap">
+                <div class="lottie-slot hero-globe-lottie" id="lottieHomeGlobe" data-lottie="animations/home-globe.json" data-fallback="globe"></div>
+            </div>
+        </div>
+        <div class="hero-content hero-content-academic">
+            <div class="academic-hero-banner">
+                <img src="assets/images/college-logo.jpg"
+                     alt="Guru Nanak Dev Engineering College, Bidar Official Logo"
+                     class="hero-college-logo">
+                <div class="academic-hero-text">
+                    <p class="college-title">GURU NANAK DEV ENGINEERING COLLEGE, BIDAR</p>
+                    <p class="department-title">Department of Computer Science and Engineering</p>
+                </div>
+            </div>
             <p class="tagline">YOUR WORLD. YOUR JOURNEY. POWERED BY SMART TECH.</p>
-            <h1>Discover Beyond Boundaries.</h1>
+            <h1 class="project-hero-title">WanderWise – AI-Powered Travel Planner</h1>
+            <div class="hero-project-credit">
+                <span><strong>Team:</strong> WanderMinds</span>
+                <span class="credit-sep" aria-hidden="true">•</span>
+                <span><strong>Guide:</strong> Dr. Nagnath</span>
+            </div>
             <p class="subtitle">
                 Explore destinations, optimize budgets, generate smart packing checklists,
                 and create unforgettable journeys with WanderWise.
@@ -98,12 +130,71 @@
                 <h3>📍 Nearby Places</h3>
                 <p>Discover real restaurants, cafés, museums, parks, hotels, and attractions via OpenStreetMap.</p>
             </div>
+            <div class="feature-card clickable-card" onclick="showPage('transport')">
+                <h3>🚆 Transport Availability</h3>
+                <p>Check train, bus, and flight availability with real provider adapters, filters, and official booking links.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- OUR TEAM SECTION -->
+    <div class="academic-showcase" id="ourTeamSection">
+        <div class="academic-section-inner">
+            <p class="academic-kicker">TEAM WANDERMINDS</p>
+            <h2>MEET THE WANDERMINDS TEAM</h2>
+            <div class="team-grid">
+                <article class="team-card">
+                    <div class="member-avatar" aria-hidden="true">SM</div>
+                    <h3 class="member-name">Srujan Mudda</h3>
+                    <p class="member-usn">USN: 3GN24CS152</p>
+                </article>
+
+                <article class="team-card">
+                    <div class="member-avatar" aria-hidden="true">V</div>
+                    <h3 class="member-name">Varun</h3>
+                    <p class="member-usn">USN: 3GN24CS174</p>
+                </article>
+
+                <article class="team-card">
+                    <div class="member-avatar" aria-hidden="true">VM</div>
+                    <h3 class="member-name">Vaishnavi Muktedar</h3>
+                    <p class="member-usn">USN: 3GN24CS170</p>
+                </article>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROJECT GUIDE SECTION -->
+    <div class="guide-showcase" id="projectGuideSection">
+        <div class="academic-section-inner">
+            <h2>PROJECT GUIDE</h2>
+            <article class="guide-card">
+                <div class="guide-badge" aria-hidden="true">🎓</div>
+                <div class="guide-info">
+                    <h3 class="guide-name">Dr. Nagnath</h3>
+                </div>
+            </article>
         </div>
     </div>
 </section>
 
 <!-- 2. TRIP PLANNER PAGE -->
 <section class="page" id="planner">
+    <div class="planner-walk-stage" id="plannerWalkStage" aria-hidden="true">
+        <div class="walk-trail-line"></div>
+        <div class="walk-footsteps">
+            <span class="footstep fs-1"></span>
+            <span class="footstep fs-2"></span>
+            <span class="footstep fs-3"></span>
+            <span class="footstep fs-4"></span>
+            <span class="footstep fs-5"></span>
+            <span class="footstep fs-6"></span>
+        </div>
+        <div class="walk-destination-pin"></div>
+        <div class="walker-mover" id="plannerWalkerMover">
+            <div class="lottie-slot walker-lottie" id="lottiePlannerWalker" data-lottie="animations/backpack-traveller.json" data-fallback="walker"></div>
+        </div>
+    </div>
     <div class="planner">
         <h2>Plan Your Next Adventure 🌍</h2>
         <p>Your next unforgettable journey starts here. Generate an itinerary, weather forecast, route map, and booking links.</p>
@@ -120,6 +211,17 @@
 
             <label for="days">Number of Days</label>
             <input id="days" type="number" placeholder="5" min="1" max="30" required>
+
+            <div class="planner-optional-row">
+                <div>
+                    <label for="plannerStartDate">Departure Date <span class="label-hint">(Optional)</span></label>
+                    <input id="plannerStartDate" type="date">
+                </div>
+                <div>
+                    <label for="plannerTravelers">Travellers</label>
+                    <input id="plannerTravelers" type="number" min="1" max="20" value="1">
+                </div>
+            </div>
 
             <button type="submit">Generate My Trip ✨</button>
         </form>
@@ -140,12 +242,15 @@
 <section class="page" id="assistant">
     <div class="planner wide-panel">
         <div class="panel-header">
-            <div>
-                <h2>🤖 AI Travel Assistant</h2>
-                <p>Ask about destinations, custom itineraries, local food, transport, budgets, or packing tips.</p>
+            <div class="assistant-title-with-anim">
+                <div class="lottie-slot assistant-orb-lottie" id="lottieAssistantOrb" data-lottie="animations/ai-assistant.json" data-fallback="assistant"></div>
+                <div>
+                    <h2>🤖 AI Travel Assistant</h2>
+                    <p>Ask about destinations, custom itineraries, local food, transport, budgets, or packing tips.</p>
+                </div>
             </div>
             <div class="assistant-header-actions">
-                <span class="info-pill" title="Rule-based assistant structured for future LLM API integration">Rule-Based Engine • AI-Ready</span>
+                <span class="info-pill" id="assistantEnginePill" title="Uses OpenAI-compatible LLM when OPENAI_API_KEY is set in .env, otherwise falls back to rule-based engine">Rule-Based Engine • AI-Ready</span>
                 <button type="button" class="btn-small btn-danger" id="clearChatBtn">Clear Chat</button>
             </div>
         </div>
@@ -345,15 +450,33 @@
     </div>
 </section>
 
-<!-- 7. SAVED TRIPS & TRAVEL DIARY PAGE -->
+<!-- 7. MY TRAVEL HISTORY / SAVED TRIPS & TRAVEL DIARY PAGE -->
 <section class="page" id="saved">
     <div class="planner wide-panel">
         <div class="panel-header">
             <div>
-                <h2>📓 Saved Trips &amp; Travel Diary</h2>
-                <p>Save your generated itineraries, rate your journeys, and capture memories locally.</p>
+                <h2>📓 My Travel History &amp; Saved Trips</h2>
+                <p>View saved Chatbot &amp; Trip Planner itineraries, download offline PDFs, edit plans, rate journeys, and record travel memories.</p>
             </div>
             <button type="button" class="btn-small" id="toggleManualTripBtn">+ Add Custom Trip</button>
+        </div>
+
+        <div class="history-toolbar">
+            <div class="form-field" style="flex:2 1 240px;">
+                <label for="savedSearchInput" style="margin-top:0;">Search Saved Trips</label>
+                <input id="savedSearchInput" type="text" placeholder="Search by destination or trip title...">
+            </div>
+            <div class="form-field" style="flex:1 1 180px;">
+                <label for="savedSortSelect" style="margin-top:0;">Sort By</label>
+                <select id="savedSortSelect">
+                    <option value="newest" selected>Recently Saved</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="dest_az">Destination A–Z</option>
+                </select>
+            </div>
+            <div class="history-count-wrap">
+                <span class="info-pill" id="savedCountBadge">0 Saved Trips</span>
+            </div>
         </div>
 
         <form id="manualTripForm" class="glass-subpanel hidden">
@@ -404,6 +527,11 @@
             <input id="quickWeatherInput" type="text" placeholder="Check weather for any city (e.g. Manali, Tokyo)..." required>
             <button type="submit">Check Weather</button>
         </form>
+        <div class="weather-anim-stage weather-mode-sunny" id="weatherAnimStage" aria-hidden="true">
+            <div class="weather-atmo-layer"></div>
+            <div class="lottie-slot weather-lottie" id="lottieWeatherAnim" data-lottie="animations/weather-sunny.json" data-fallback="weather"></div>
+            <span class="weather-stage-label" id="weatherStageLabel">Clear Sky Atmosphere</span>
+        </div>
         <div id="weatherResults">
             <p class="empty-state">Your destination weather will appear here after trip generation, or search any city above.</p>
         </div>
@@ -424,52 +552,83 @@
 <!-- 10. NEARBY PLACES EXPLORER PAGE -->
 <section class="page" id="nearby">
     <div class="planner wide-panel">
-        <h2>📍 Nearby Places Explorer</h2>
-        <p>Discover real restaurants, cafés, attractions, hotels, museums, shopping areas, and parks via OpenStreetMap.</p>
+        <h2>🏛 Nearby Attractions &amp; Landmarks Explorer</h2>
+        <p>Discover famous landmarks, historical forts, temples, national parks, beaches, museums, and scenic viewpoints.</p>
 
-        <form id="nearbyForm" class="nearby-controls">
+        <form id="nearbyForm" class="nearby-controls" novalidate>
             <div class="form-field">
                 <label for="nearbyDestination">Destination / City</label>
-                <input id="nearbyDestination" type="text" placeholder="e.g. Jaipur, Goa, Paris" required>
+                <input id="nearbyDestination" type="text" placeholder="e.g. Mumbai, Delhi, Bengaluru, Goa, Jaipur">
             </div>
 
             <div class="form-field">
-                <label for="nearbyCategory">Category</label>
+                <label for="nearbyCategory">Attraction Category</label>
                 <select id="nearbyCategory">
-                    <option value="all">All Categories</option>
-                    <option value="restaurant">Restaurants</option>
-                    <option value="cafe">Cafes</option>
-                    <option value="attraction">Tourist Attractions</option>
-                    <option value="hotel">Hotels</option>
-                    <option value="museum">Museums</option>
-                    <option value="shopping">Shopping Areas</option>
-                    <option value="park">Parks</option>
+                    <option value="all_attractions" selected>All Attractions</option>
+                    <option value="landmarks">Famous Landmarks</option>
+                    <option value="historical">Historical Places &amp; Forts</option>
+                    <option value="religious">Temples &amp; Religious Places</option>
+                    <option value="nature">Parks &amp; Nature</option>
+                    <option value="beaches">Beaches</option>
+                    <option value="museums">Museums &amp; Culture</option>
+                    <option value="viewpoints">Viewpoints</option>
                 </select>
             </div>
 
             <div class="form-field">
-                <label for="nearbyQuery">Filter by Name / Keyword</label>
-                <input id="nearbyQuery" type="text" placeholder="Optional filter (e.g. fort, coffee)">
+                <label for="nearbyRadius">Search Radius</label>
+                <select id="nearbyRadius">
+                    <option value="1000">1 km</option>
+                    <option value="2000">2 km</option>
+                    <option value="3000">3 km</option>
+                    <option value="5000" selected>5 km (Recommended)</option>
+                    <option value="10000">10 km</option>
+                    <option value="15000">15 km</option>
+                    <option value="20000">20 km</option>
+                    <option value="custom">Custom radius (1–50 km)</option>
+                </select>
             </div>
 
-            <div class="form-field form-submit-wrap">
-                <button type="submit">Explore Places 📍</button>
+            <div class="form-field hidden" id="nearbyCustomRadiusWrap">
+                <label for="nearbyCustomRadiusKm">Custom Radius (km)</label>
+                <input id="nearbyCustomRadiusKm" type="number" min="1" max="50" step="1" placeholder="1 to 50 km (e.g. 12)">
+            </div>
+
+            <div class="form-field">
+                <label for="nearbyQuery">Filter by Name / Keyword</label>
+                <div class="keyword-filter-row">
+                    <input id="nearbyQuery" type="text" placeholder="e.g. fort, temple, beach, museum">
+                    <button type="button" class="btn-small btn-secondary-action hidden" id="clearKeywordBtn" title="Clear keyword filter">Clear ✕</button>
+                </div>
+            </div>
+
+            <div class="form-field form-full-span nearby-actions-row">
+                <button type="submit" id="nearbySearchBtn">Explore Attractions 📍</button>
+                <button type="button" class="btn-secondary btn-small" id="nearbyRefreshBtn">Refresh Results ↻</button>
+                <button type="button" class="btn-secondary-action btn-small" id="nearbyClearBtn">Clear Search ✕</button>
             </div>
         </form>
 
+        <p id="nearbyValidationError" class="assistant-feedback hidden" role="alert"></p>
+
         <div class="nearby-filter-pills" id="nearbyFilterPills">
-            <button type="button" class="chip-btn active-chip" data-category="all">All</button>
-            <button type="button" class="chip-btn" data-category="restaurant">Restaurants</button>
-            <button type="button" class="chip-btn" data-category="cafe">Cafes</button>
-            <button type="button" class="chip-btn" data-category="attraction">Attractions</button>
-            <button type="button" class="chip-btn" data-category="hotel">Hotels</button>
-            <button type="button" class="chip-btn" data-category="museum">Museums</button>
-            <button type="button" class="chip-btn" data-category="shopping">Shopping</button>
-            <button type="button" class="chip-btn" data-category="park">Parks</button>
+            <button type="button" class="chip-btn active-chip" data-category="all_attractions">All Attractions</button>
+            <button type="button" class="chip-btn" data-category="landmarks">Famous Landmarks</button>
+            <button type="button" class="chip-btn" data-category="historical">Historical &amp; Forts</button>
+            <button type="button" class="chip-btn" data-category="religious">Temples &amp; Religious</button>
+            <button type="button" class="chip-btn" data-category="nature">Parks &amp; Nature</button>
+            <button type="button" class="chip-btn" data-category="beaches">Beaches</button>
+            <button type="button" class="chip-btn" data-category="museums">Museums &amp; Culture</button>
+            <button type="button" class="chip-btn" data-category="viewpoints">Viewpoints</button>
+        </div>
+
+        <div class="nearby-anim-stage" aria-hidden="true">
+            <div class="nearby-radar-ring"></div>
+            <div class="lottie-slot nearby-lottie" id="lottieNearbyExplorer" data-lottie="animations/map-explorer.json" data-fallback="nearby"></div>
         </div>
 
         <div id="nearbyStatus" class="results-area">
-            <p class="empty-state">Enter a destination above to view nearby places on the interactive map.</p>
+            <p class="empty-state">Enter a city above to discover top-ranked tourist attractions on the interactive map.</p>
         </div>
 
         <div id="nearbyMap" class="hidden"></div>
@@ -477,24 +636,176 @@
     </div>
 </section>
 
-<!-- 11. FLIGHTS, HOTELS AND TRAIN BOOKING PAGE -->
+<!-- 11. LIVE TRANSPORT AVAILABILITY CHECKER PAGE -->
+<section class="page" id="transport">
+    <div class="planner wide-panel">
+        <div class="panel-header">
+            <div>
+                <h2>🚆🚌✈️ Live Transport Availability</h2>
+                <p>Search trains, intercity buses, and flights between your origin and destination. Only verified provider responses or official external portals are shown.</p>
+            </div>
+            <span class="info-pill">Real-Data Only • Zero Fake Schedules</span>
+        </div>
+
+        <form id="transportSearchForm" class="grid-form" novalidate>
+            <div class="form-field">
+                <label for="transportOrigin">Origin City / Code</label>
+                <input id="transportOrigin" type="text" placeholder="e.g. Bengaluru or BLR" required>
+            </div>
+
+            <div class="form-field">
+                <label for="transportDestination">Destination City / Code</label>
+                <input id="transportDestination" type="text" placeholder="e.g. Mumbai or BOM" required>
+            </div>
+
+            <div class="form-field">
+                <label for="transportTripType">Trip Type</label>
+                <select id="transportTripType" required>
+                    <option value="one_way">One-Way</option>
+                    <option value="round_trip">Round-Trip</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="transportDepartureDate">Departure Date</label>
+                <input id="transportDepartureDate" type="date" required>
+            </div>
+
+            <div class="form-field hidden" id="transportReturnDateField">
+                <label for="transportReturnDate">Return Date</label>
+                <input id="transportReturnDate" type="date">
+            </div>
+
+            <div class="form-field">
+                <label for="transportPassengers">Passengers</label>
+                <input id="transportPassengers" type="number" min="1" max="20" value="1" required>
+            </div>
+
+            <div class="form-field">
+                <label for="transportPassengerType">Passenger Type</label>
+                <select id="transportPassengerType">
+                    <option value="adult">Adult</option>
+                    <option value="student">Student</option>
+                    <option value="senior">Senior Citizen</option>
+                    <option value="child">Child</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label for="transportMode">Transport Mode</label>
+                <select id="transportMode" required>
+                    <option value="all">All (Train, Bus &amp; Flight)</option>
+                    <option value="train">🚆 Train (Indian Railways)</option>
+                    <option value="bus">🚌 Bus (Intercity)</option>
+                    <option value="flight">✈️ Flight</option>
+                </select>
+            </div>
+
+            <div class="form-field form-actions-full inline-actions">
+                <button type="submit" id="transportSearchBtn">Check Transport Availability 🔍</button>
+                <button type="button" class="btn-secondary-action btn-small" id="transportSwapBtn">⇄ Swap Cities</button>
+                <button type="button" class="btn-secondary-action btn-small" id="transportResetBtn">Reset</button>
+            </div>
+        </form>
+
+        <div id="transportFeedback" class="assistant-feedback hidden" role="alert"></div>
+
+        <div class="transport-anim-banner hidden" id="transportAnimBanner" aria-hidden="true"></div>
+
+        <div id="transportResults" class="results-area">
+            <p class="empty-state">Enter your route, travel dates, and transport mode above to check live provider status or open official booking portals.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 12. FLIGHTS, HOTELS, BUSES AND TRAIN BOOKING PAGE -->
 <section class="page" id="booking">
     <div class="planner wide-panel">
-        <h2>✈ Flights, Hotels &amp; Train Booking</h2>
-        <div id="bookingResults">
-            <p class="empty-state">Generate a trip in the Trip Planner to see personalized booking links, or use the quick Indian Railways search below.</p>
-            <div class="feature-card standalone-train-card">
-                <h3>🚆 Quick Train Search</h3>
-                <p>Search Indian Railways trains and reserve your seats on IRCTC.</p>
-                <label for="trainFrom">From Station / City</label>
-                <input id="trainFrom" placeholder="Enter starting station">
-                <label for="trainTo">To Station / City</label>
-                <input id="trainTo" placeholder="Enter destination station">
-                <label for="trainDate">Journey Date</label>
-                <input type="date" id="trainDate">
-                <button type="button" onclick="searchTrains()">Search Trains 🚆</button>
+        <h2>✈ Flights, Hotels, Buses &amp; Train Booking</h2>
+        <div class="booking-anim-trio" aria-hidden="true">
+            <div class="anim-scene-card scene-flight">
+                <div class="scene-clouds"></div>
+                <div class="flight-takeoff-mover">
+                    <div class="lottie-slot scene-lottie-plane" id="lottieBookingPlane" data-lottie="animations/airplane-flight.json" data-fallback="plane"></div>
+                </div>
+                <span class="scene-caption">Flight Booking</span>
             </div>
+            <div class="anim-scene-card scene-train">
+                <div class="rail-scenery"></div>
+                <div class="train-track-mover">
+                    <div class="lottie-slot scene-lottie-train" id="lottieBookingTrain" data-lottie="animations/passenger-train.json" data-fallback="train"></div>
+                </div>
+                <div class="railway-track"></div>
+                <span class="scene-caption">Train Booking</span>
+            </div>
+            <div class="anim-scene-card scene-bus">
+                <div class="bus-scenery"></div>
+                <div class="bus-road-mover">
+                    <div class="lottie-slot scene-lottie-bus" id="lottieBookingBus" data-lottie="animations/tourist-bus.json" data-fallback="bus"></div>
+                </div>
+                <div class="asphalt-road"></div>
+                <span class="scene-caption">Bus Booking</span>
+            </div>
+        </div>
+        <div id="bookingResults">
+            <p class="empty-state">Generate a trip in the Trip Planner to see personalized booking links, or search Flights, Buses, Trains, and Hotels directly below.</p>
+            <div class="feature-grid">
+                <div class="feature-card" style="text-align:left;">
+                    <h3>✈️ Quick Flight Booking</h3>
+                    <p>Search domestic and international flights and compare fares.</p>
+                    <label for="flightFrom">From City / Airport</label>
+                    <input id="flightFrom" placeholder="e.g. Bengaluru or BLR">
+                    <label for="flightTo">To City / Airport</label>
+                    <input id="flightTo" placeholder="e.g. Delhi or DEL">
+                    <label for="flightDate">Departure Date</label>
+                    <input type="date" id="flightDate">
+                    <label for="flightReturnDate">Return Date <span class="label-hint">(Optional)</span></label>
+                    <input type="date" id="flightReturnDate">
+                    <label for="flightPassengers">Passengers</label>
+                    <input type="number" id="flightPassengers" min="1" max="20" value="1">
+                    <button type="button" onclick="searchFlights()">Search Flights ✈️</button>
+                </div>
+
+                <div class="feature-card" style="text-align:left;">
+                    <h3>🚌 Quick Bus Booking</h3>
+                    <p>Search intercity AC, Sleeper, and Volvo buses across India.</p>
+                    <label for="busFrom">From City</label>
+                    <input id="busFrom" placeholder="e.g. Bengaluru">
+                    <label for="busTo">To City</label>
+                    <input id="busTo" placeholder="e.g. Goa">
+                    <label for="busDate">Journey Date</label>
+                    <input type="date" id="busDate">
+                    <button type="button" onclick="searchBuses()">Search Buses 🚌</button>
+                </div>
+
+                <div class="feature-card standalone-train-card" style="text-align:left;">
+                    <h3>🚆 Quick Train Search</h3>
+                    <p>Search Indian Railways trains and reserve your seats on IRCTC.</p>
+                    <label for="trainFrom">From Station / City</label>
+                    <input id="trainFrom" placeholder="Enter starting station">
+                    <label for="trainTo">To Station / City</label>
+                    <input id="trainTo" placeholder="Enter destination station">
+                    <label for="trainDate">Journey Date</label>
+                    <input type="date" id="trainDate">
+                    <button type="button" onclick="searchTrains()">Search Trains 🚆</button>
+                </div>
+
+                <div class="feature-card" style="text-align:left;">
+                    <h3>🏨 Quick Hotel Booking</h3>
+                    <p>Find hotels, hostels, and homestays at your destination.</p>
+                    <label for="hotelCity">Destination City</label>
+                    <input id="hotelCity" placeholder="e.g. Goa">
+                    <label for="hotelCheckIn">Check-in Date <span class="label-hint">(Optional)</span></label>
+                    <input type="date" id="hotelCheckIn">
+                    <label for="hotelCheckOut">Check-out Date <span class="label-hint">(Optional)</span></label>
+                    <input type="date" id="hotelCheckOut">
+                    <button type="button" onclick="searchHotels()">Search Hotels 🏨</button>
+                </div>
+            </div>
+            <div id="flightMessage"></div>
+            <div id="busMessage"></div>
             <div id="trainMessage"></div>
+            <div id="hotelMessage"></div>
         </div>
     </div>
 </section>
@@ -502,13 +813,16 @@
 <!-- SAVE TRIP MODAL -->
 <div class="modal-backdrop hidden" id="saveTripModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
     <div class="modal-card">
-        <h3 id="saveModalTitle">💾 Save Trip to Your Collection</h3>
+        <h3 id="saveModalTitle">💾 Save Trip to My Travel History</h3>
         <form id="saveTripModalForm">
             <label for="modalTripTitle">Custom Trip Title</label>
             <input id="modalTripTitle" type="text" required placeholder="e.g. Summer Goa Getaway">
 
             <label for="modalTripDates">Travel Dates</label>
             <input id="modalTripDates" type="text" placeholder="e.g. Nov 12 – Nov 16, 2026" required>
+
+            <label for="modalTripTravelers">Number of Travellers</label>
+            <input id="modalTripTravelers" type="number" min="1" max="50" value="1" required>
 
             <label for="modalTripNotes">Initial Notes</label>
             <textarea id="modalTripNotes" rows="3" placeholder="Add trip reminders or wish-list spots..."></textarea>
@@ -521,14 +835,89 @@
     </div>
 </div>
 
+<!-- PREVIEW FULL PLAN MODAL -->
+<div class="modal-backdrop hidden" id="planPreviewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-card modal-wide">
+        <div class="panel-header" style="margin-bottom:12px;">
+            <div>
+                <h3 id="previewModalTitle">📋 Full Travel Plan Preview</h3>
+                <p id="previewModalSubtitle" style="font-size:13.5px; color:var(--text-muted); margin:0;"></p>
+            </div>
+            <button type="button" class="btn-small btn-secondary-action" id="closePreviewModalBtn">✕ Close</button>
+        </div>
+        <div id="planPreviewBody" class="preview-scroll-body"></div>
+        <div class="inline-actions" id="previewModalActions"></div>
+    </div>
+</div>
+
+<!-- EDIT SAVED TRIP MODAL -->
+<div class="modal-backdrop hidden" id="editTripModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card modal-wide">
+        <div class="panel-header" style="margin-bottom:10px;">
+            <h3 id="editModalTitle">✏️ Edit Saved Travel Plan</h3>
+            <button type="button" class="btn-small btn-secondary-action" id="closeEditModalBtn">✕ Cancel</button>
+        </div>
+        <form id="editTripModalForm" class="preview-scroll-body" style="max-height:68vh;">
+            <input type="hidden" id="editTripId">
+            <div class="grid-form">
+                <div class="form-field">
+                    <label for="editTripTitle">Trip Title</label>
+                    <input id="editTripTitle" type="text" required>
+                </div>
+                <div class="form-field">
+                    <label for="editTripOrigin">Starting Location</label>
+                    <input id="editTripOrigin" type="text" placeholder="Optional">
+                </div>
+                <div class="form-field">
+                    <label for="editTripDestination">Destination</label>
+                    <input id="editTripDestination" type="text" required>
+                </div>
+                <div class="form-field">
+                    <label for="editTripDates">Travel Dates</label>
+                    <input id="editTripDates" type="text" required>
+                </div>
+                <div class="form-field">
+                    <label for="editTripDays">Days</label>
+                    <input id="editTripDays" type="number" min="1" max="60" required>
+                </div>
+                <div class="form-field">
+                    <label for="editTripTravelers">Travellers</label>
+                    <input id="editTripTravelers" type="number" min="1" max="50" required>
+                </div>
+                <div class="form-field">
+                    <label for="editTripBudget">Budget (INR)</label>
+                    <input id="editTripBudget" type="number" min="0" required>
+                </div>
+            </div>
+            <label for="editTripNotes">Personal Notes</label>
+            <textarea id="editTripNotes" rows="2"></textarea>
+            <div id="editTripDaysContainer" style="margin-top:12px;"></div>
+            <div class="inline-actions">
+                <button type="submit">Save Changes ✓</button>
+                <button type="button" class="btn-small btn-secondary-action" id="cancelEditModalBtn">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- TOAST NOTIFICATION -->
 <div id="toastNotification" class="toast hidden" role="status" aria-live="polite"></div>
 
-<footer>
-    <p>© 2026 WanderWise | AI-Powered Smart Travel Planner 🌍</p>
+<footer class="academic-footer">
+    <div class="footer-academic-inner">
+        <p class="footer-college">Guru Nanak Dev Engineering College, Bidar</p>
+        <p class="footer-dept">Department of Computer Science and Engineering</p>
+        <div class="footer-meta-grid">
+            <span><strong>Project:</strong> WanderWise – AI-Powered Travel Planner</span>
+            <span><strong>Team:</strong> WanderMinds</span>
+            <span><strong>Project Guide:</strong> Dr. Nagnath</span>
+        </div>
+        <p class="footer-copy">© 2026 WanderWise | AI-Powered Smart Travel Planner 🌍</p>
+    </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 <script src="script.js"></script>
 
 </body>

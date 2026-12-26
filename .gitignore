@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment secrets (never commit real API credentials)
+.env
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment secrets
+.env
+.env.*
+
+# Keep example environment template
+!.env.example
+
+# Logs
+*.log
+
+# Editor files
+.vscode/

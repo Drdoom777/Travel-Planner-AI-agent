@@ -151,6 +151,23 @@ body::before {
     gap: 16px;
 }
 
+.nav-brand-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-college-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
 .logo {
     display: inline-flex;
     align-items: center;
@@ -335,8 +352,86 @@ body::before {
 }
 
 .hero-content {
-    max-width: 680px;
+    max-width: 780px;
     animation: floatIn 1s ease;
+}
+
+.academic-hero-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: rgba(6, 20, 42, 0.82);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(66, 232, 213, 0.42);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hero-college-logo {
+    width: 72px;
+    height: auto;
+    max-height: 84px;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 4px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.academic-hero-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-project-credit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(8, 24, 48, 0.78);
+    border: 1px solid rgba(66, 232, 213, 0.34);
+    font-size: 14.5px;
+    color: #e2f5ff;
+}
+
+.hero-project-credit strong {
+    color: var(--accent);
+}
+
+.credit-sep {
+    color: rgba(66, 232, 213, 0.65);
+}
+
+.college-title {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(14px, 2vw, 18px);
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: #ffffff;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+}
+
+.department-title {
+    font-size: clamp(13px, 1.5vw, 15.5px);
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0;
+    letter-spacing: 0.4px;
+}
+
+.project-hero-title {
+    font-size: clamp(32px, 4.6vw, 52px);
+    line-height: 1.15;
+    margin-bottom: 16px;
+    color: #ffffff;
+    text-shadow: 0 5px 25px rgba(0, 0, 0, 0.65);
 }
 
 @keyframes floatIn {
@@ -1374,6 +1469,47 @@ button:disabled {
     align-items: end;
 }
 
+.nearby-actions-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.nearby-actions-row button {
+    margin-top: 0;
+}
+
+.keyword-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.keyword-filter-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.keyword-filter-row button {
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+.pagination-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.pagination-row button {
+    margin-top: 0;
+}
+
 .nearby-filter-pills {
     display: flex;
     flex-wrap: wrap;
@@ -1396,6 +1532,15 @@ button:disabled {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.nearby-card:hover,
+.nearby-card.active-place {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45), 0 0 16px rgba(66, 232, 213, 0.24);
 }
 
 .nearby-card h3 {
@@ -1406,6 +1551,18 @@ button:disabled {
 .nearby-card-meta {
     font-size: 13px;
     color: var(--text-muted);
+}
+
+.nearby-card-desc {
+    font-size: 13.5px;
+    color: #d6eaf8;
+    line-height: 1.5;
+}
+
+.nearby-section-title {
+    color: var(--accent);
+    margin: 18px 0 8px;
+    font-size: 18px;
 }
 
 /* =====================================================
@@ -1459,6 +1616,70 @@ button:disabled {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
+.modal-card.modal-wide {
+    max-width: 820px;
+}
+
+.preview-scroll-body {
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.preview-day-card {
+    background: rgba(6, 16, 34, 0.78);
+    border: 1px solid rgba(66, 232, 213, 0.2);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13.8px;
+}
+
+.preview-day-card h4 {
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.history-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding: 16px;
+    background: rgba(6, 16, 34, 0.68);
+    border: 1px solid var(--border-glass);
+    border-radius: 14px;
+}
+
+.history-count-wrap {
+    display: flex;
+    align-items: center;
+    padding-bottom: 6px;
+}
+
+.chat-plan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(66, 232, 213, 0.2);
+}
+
+.source-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(66, 232, 213, 0.14);
+    border: 1px solid rgba(66, 232, 213, 0.35);
+    color: #9cffe8;
+}
+
 .modal-card h3 {
     color: var(--accent);
     margin-bottom: 14px;
@@ -1479,12 +1700,429 @@ button:disabled {
     font-size: 14px;
 }
 
-footer {
+footer.academic-footer {
     text-align: center;
-    padding: 24px 16px;
+    padding: 34px 16px 28px;
     background: rgba(2, 6, 16, 0.96);
     color: #9bb5cc;
+    border-top: 1px solid rgba(100, 255, 240, 0.18);
+}
+
+.footer-academic-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+}
+
+.footer-college {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+}
+
+.footer-dept {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 4px;
+}
+
+.footer-meta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 24px;
+    font-size: 14px;
+    color: #dbeafe;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: rgba(8, 22, 46, 0.7);
+    border: 1px solid rgba(66, 232, 213, 0.18);
+}
+
+.footer-meta-grid strong {
+    color: var(--accent);
+}
+
+.footer-copy {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: #7e97b0;
+}
+
+/* =====================================================
+   OUR TEAM & PROJECT GUIDE SECTIONS
+   ===================================================== */
+
+.academic-showcase,
+.guide-showcase {
+    padding: 64px 6%;
+    backdrop-filter: blur(10px);
     border-top: 1px solid rgba(100, 255, 240, 0.14);
+}
+
+.academic-showcase {
+    background: rgba(3, 12, 28, 0.86);
+    scroll-margin-top: 76px;
+}
+
+.guide-showcase {
+    background: rgba(5, 16, 36, 0.92);
+    padding-top: 52px;
+    padding-bottom: 68px;
+}
+
+.academic-section-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.academic-kicker {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #9cffe8;
+    margin: 0 0 8px;
+}
+
+.academic-showcase h2,
+.guide-showcase h2 {
+    color: var(--accent);
+    font-size: clamp(26px, 3.2vw, 34px);
+    letter-spacing: 1px;
+    margin: 0 0 32px;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.team-card {
+    background: rgba(9, 25, 50, 0.78);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(66, 232, 213, 0.28);
+    border-radius: 18px;
+    padding: 30px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    animation: floatIn 0.8s ease;
+}
+
+.team-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(66, 232, 213, 0.7);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6), 0 0 24px rgba(66, 232, 213, 0.2);
+}
+
+.member-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #02121f;
+    background: linear-gradient(135deg, #42e8d5, #25c2d0);
+    box-shadow: 0 0 22px rgba(66, 232, 213, 0.42);
+}
+
+.member-name {
+    margin: 4px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.member-usn {
+    margin: 0;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: #9cffe8;
+    background: rgba(66, 232, 213, 0.12);
+    border: 1px solid rgba(66, 232, 213, 0.34);
+}
+
+.guide-card {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 28px 30px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(16, 36, 68, 0.9), rgba(8, 22, 46, 0.92));
+    border: 1px solid rgba(255, 209, 102, 0.48);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), 0 0 28px rgba(255, 209, 102, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.guide-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), 0 0 34px rgba(255, 209, 102, 0.24);
+}
+
+.guide-badge {
+    width: 66px;
+    height: 66px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    background: linear-gradient(135deg, rgba(255, 209, 102, 0.22), rgba(66, 232, 213, 0.18));
+    border: 1px solid rgba(255, 209, 102, 0.55);
+    flex-shrink: 0;
+}
+
+.guide-name {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    color: #ffe394;
+    letter-spacing: 0.4px;
+}
+
+/* =====================================================
+   LIVE TRANSPORT AVAILABILITY CHECKER
+   ===================================================== */
+
+.planner-optional-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.label-hint {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.form-actions-full {
+    grid-column: 1 / -1;
+}
+
+.transport-results-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.transport-mode-panel {
+    background: rgba(8, 22, 44, 0.72);
+    border: 1px solid rgba(66, 232, 213, 0.24);
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.transport-mode-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.transport-mode-header h3 {
+    margin: 0;
+    color: var(--accent);
+    font-size: 19px;
+}
+
+.transport-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.status-badge-live {
+    background: rgba(46, 213, 115, 0.16);
+    border: 1px solid rgba(46, 213, 115, 0.45);
+    color: #7effb2;
+}
+
+.status-badge-indicative {
+    background: rgba(255, 193, 7, 0.16);
+    border: 1px solid rgba(255, 193, 7, 0.45);
+    color: #ffe082;
+}
+
+.status-badge-unavailable {
+    background: rgba(255, 159, 67, 0.15);
+    border: 1px solid rgba(255, 159, 67, 0.42);
+    color: #ffbe76;
+}
+
+.status-badge-error {
+    background: rgba(255, 71, 87, 0.16);
+    border: 1px solid rgba(255, 71, 87, 0.45);
+    color: #ff9aa2;
+}
+
+.status-badge-demo {
+    background: rgba(162, 155, 254, 0.2);
+    border: 1px solid rgba(162, 155, 254, 0.55);
+    color: #d6d2ff;
+}
+
+.transport-notice-box {
+    background: rgba(13, 33, 62, 0.8);
+    border: 1px solid rgba(100, 255, 240, 0.22);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 8px;
+}
+
+.transport-notice-box p {
+    margin: 0 0 10px;
+    color: #d7e6f5;
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+.transport-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 12px;
+    margin: 12px 0 16px;
+    border-radius: 12px;
+    background: rgba(6, 16, 34, 0.72);
+    border: 1px solid rgba(66, 232, 213, 0.16);
+}
+
+.transport-filter-bar select,
+.transport-filter-bar input {
+    min-width: 150px;
+    flex: 1;
+    margin: 0;
+}
+
+.transport-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+}
+
+.transport-card {
+    background: rgba(10, 27, 52, 0.85);
+    border: 1px solid rgba(66, 232, 213, 0.24);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.transport-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(66, 232, 213, 0.55);
+}
+
+.transport-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.transport-card-title {
+    font-weight: 700;
+    font-size: 16px;
+    color: #ffffff;
+}
+
+.transport-card-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.transport-fare {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.transport-route-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(4, 13, 28, 0.7);
+    font-size: 13.5px;
+}
+
+.transport-route-arrow {
+    color: var(--accent);
+    font-size: 12px;
+    text-align: center;
+}
+
+.transport-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.transport-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(66, 232, 213, 0.1);
+    border: 1px solid rgba(66, 232, 213, 0.26);
+    color: #c8f9f2;
+}
+
+.transport-disclaimer {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 10px;
 }
 
 /* =====================================================
@@ -1516,6 +2154,10 @@ footer {
         text-align: left;
         padding: 10px 12px;
     }
+
+    .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 700px) {
@@ -1534,6 +2176,68 @@ footer {
         margin: 14px auto;
     }
 
+    .planner-optional-row {
+        grid-template-columns: 1fr;
+    }
+
+    .transport-filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .team-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-anim-trio {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-globe-wrap {
+        position: relative;
+        right: auto;
+        top: auto;
+        transform: none;
+        margin: 18px auto 0;
+        width: 170px;
+        height: 170px;
+    }
+
+    .hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .planner-walk-stage {
+        height: 92px;
+        margin-bottom: 6px;
+    }
+
+    .walker-mover {
+        width: 78px;
+        height: 86px;
+    }
+
+    .guide-card {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .academic-hero-banner {
+        padding: 12px 14px;
+        gap: 12px;
+    }
+
+    .hero-college-logo {
+        width: 56px;
+        max-height: 64px;
+    }
+
+    .nav-college-logo {
+        width: 30px;
+        height: 30px;
+    }
+
     .inline-search-form,
     .chat-input-row {
         flex-direction: column;
@@ -1548,6 +2252,503 @@ footer {
         right: -110px;
         top: 14%;
     }
+}
+
+/* =====================================================
+   PAGE-WISE LOTTIE & CSS KEYFRAME ANIMATIONS
+   ===================================================== */
+
+html, body {
+    overflow-x: hidden;
+}
+
+.page:not(.active) *,
+.page:not(.active) *::before,
+.page:not(.active) *::after {
+    animation-play-state: paused !important;
+}
+
+.lottie-slot {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.lottie-slot svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 1. HOME HERO ANIMATIONS (PLANE, CLOUDS, GLOBE) */
+.hero {
+    position: relative;
+    overflow: hidden;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 3;
+}
+
+.hero-sky-stage {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.sky-cloud {
+    position: absolute;
+    border-radius: 999px;
+    background: radial-gradient(circle at 40% 40%, rgba(226, 244, 255, 0.24), rgba(148, 210, 245, 0.06));
+    filter: blur(1px);
+    animation: cloudDrift 28s linear infinite;
+}
+
+.sky-cloud::before,
+.sky-cloud::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: inherit;
+}
+
+.cloud-1 {
+    width: 170px;
+    height: 48px;
+    top: 14%;
+    left: -20%;
+    animation-duration: 30s;
+}
+.cloud-1::before { width: 70px; height: 70px; top: -26px; left: 26px; }
+.cloud-1::after { width: 54px; height: 54px; top: -18px; right: 24px; }
+
+.cloud-2 {
+    width: 130px;
+    height: 36px;
+    top: 34%;
+    left: -15%;
+    opacity: 0.7;
+    animation-duration: 38s;
+    animation-delay: -12s;
+}
+.cloud-2::before { width: 52px; height: 52px; top: -20px; left: 22px; }
+
+.cloud-3 {
+    width: 200px;
+    height: 52px;
+    bottom: 18%;
+    left: -22%;
+    opacity: 0.55;
+    animation-duration: 44s;
+    animation-delay: -22s;
+}
+.cloud-3::before { width: 84px; height: 84px; top: -32px; left: 34px; }
+
+@keyframes cloudDrift {
+    from { transform: translateX(0); }
+    to { transform: translateX(140vw); }
+}
+
+.hero-plane-track {
+    position: absolute;
+    top: 13%;
+    left: 0;
+    width: 100%;
+    height: 90px;
+    overflow: hidden;
+}
+
+.hero-plane-lottie {
+    width: 155px;
+    height: 76px;
+    animation: heroPlaneFly 16s linear infinite;
+}
+
+@keyframes heroPlaneFly {
+    0% { transform: translateX(-180px) translateY(14px) rotate(-2deg); opacity: 0; }
+    8% { opacity: 1; }
+    50% { transform: translateX(52vw) translateY(-10px) rotate(1deg); opacity: 1; }
+    92% { opacity: 1; }
+    100% { transform: translateX(108vw) translateY(6px) rotate(-2deg); opacity: 0; }
+}
+
+.hero-globe-wrap {
+    position: absolute;
+    right: 6%;
+    top: 52%;
+    transform: translateY(-50%);
+    width: 245px;
+    height: 245px;
+    pointer-events: none;
+    filter: drop-shadow(0 0 28px rgba(66, 232, 213, 0.35));
+    animation: globeFloat 6s ease-in-out infinite;
+}
+
+@keyframes globeFloat {
+    0%, 100% { transform: translateY(-50%); }
+    50% { transform: translateY(calc(-50% - 12px)); }
+}
+
+/* 2. TRIP PLANNER WALKING TRAVELLER */
+#planner {
+    overflow: hidden;
+}
+
+.planner-walk-stage {
+    position: relative;
+    max-width: 820px;
+    height: 112px;
+    margin: 0 auto 12px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.walk-trail-line {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 14px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(66, 232, 213, 0.2), rgba(66, 232, 213, 0.8), rgba(255, 209, 102, 0.8));
+    border-radius: 2px;
+}
+
+.walk-destination-pin {
+    position: absolute;
+    right: 28px;
+    bottom: 14px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffd166;
+    box-shadow: 0 0 14px rgba(255, 209, 102, 0.85);
+}
+
+.walk-footsteps {
+    position: absolute;
+    left: 36px;
+    right: 84px;
+    bottom: 8px;
+    height: 12px;
+}
+
+.footstep {
+    position: absolute;
+    width: 11px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(66, 232, 213, 0.72);
+    opacity: 0;
+    animation: footstepFade 6.5s ease forwards;
+}
+
+.fs-1 { left: 8%; animation-delay: 0.7s; }
+.fs-2 { left: 22%; animation-delay: 1.7s; transform: translateY(4px); }
+.fs-3 { left: 36%; animation-delay: 2.7s; }
+.fs-4 { left: 50%; animation-delay: 3.7s; transform: translateY(4px); }
+.fs-5 { left: 64%; animation-delay: 4.7s; }
+.fs-6 { left: 78%; animation-delay: 5.6s; transform: translateY(4px); }
+
+@keyframes footstepFade {
+    0% { opacity: 0; transform: scale(0.6); }
+    20% { opacity: 0.9; transform: scale(1); }
+    85% { opacity: 0.45; }
+    100% { opacity: 0; }
+}
+
+.walker-mover {
+    position: absolute;
+    left: 16px;
+    bottom: 12px;
+    width: 94px;
+    height: 102px;
+    animation: travellerWalkAcross 6.5s cubic-bezier(0.35, 0.08, 0.25, 1) forwards;
+}
+
+@keyframes travellerWalkAcross {
+    from { transform: translateX(0); }
+    to { transform: translateX(min(640px, 68vw)); }
+}
+
+#planner .planner {
+    position: relative;
+    z-index: 2;
+}
+
+/* 3, 4, 5. FLIGHT, TRAIN & BUS ANIMATED BOOKING / TRANSPORT SCENES */
+.booking-anim-trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 14px 0 22px;
+    pointer-events: none;
+}
+
+.anim-scene-card {
+    position: relative;
+    height: 118px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(6, 20, 42, 0.92), rgba(10, 32, 60, 0.82));
+    border: 1px solid rgba(66, 232, 213, 0.28);
+    overflow: hidden;
+    padding: 8px 12px;
+}
+
+.scene-caption {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--accent);
+    z-index: 3;
+}
+
+.scene-clouds {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 46px 14px at 25% 32%, rgba(255, 255, 255, 0.16), transparent),
+        radial-gradient(ellipse 56px 16px at 72% 24%, rgba(255, 255, 255, 0.14), transparent);
+    animation: sceneBgScroll 12s linear infinite;
+}
+
+@keyframes sceneBgScroll {
+    from { transform: translateX(30px); }
+    to { transform: translateX(-30px); }
+}
+
+.flight-takeoff-mover {
+    position: absolute;
+    left: 0;
+    bottom: 12px;
+    width: 142px;
+    height: 70px;
+    animation: flightTakeoff 7.5s ease-in-out infinite;
+}
+
+@keyframes flightTakeoff {
+    0% { transform: translate(-150px, 16px) rotate(-2deg); opacity: 0; }
+    12% { opacity: 1; }
+    55% { transform: translate(110px, -10px) rotate(-8deg); opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translate(390px, -28px) rotate(-10deg); opacity: 0; }
+}
+
+.railway-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    height: 8px;
+    border-top: 2px solid #94a3b8;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 8px, transparent 8px 20px);
+    background-size: 20px 6px;
+    animation: trackScroll 0.8s linear infinite;
+}
+
+@keyframes trackScroll {
+    from { background-position-x: 0; }
+    to { background-position-x: -20px; }
+}
+
+.train-track-mover {
+    position: absolute;
+    left: 0;
+    bottom: 10px;
+    width: 220px;
+    height: 74px;
+    animation: vehicleDrive 9s linear infinite;
+}
+
+.asphalt-road {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border-top: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.asphalt-road::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #ffd166 0 14px, transparent 14px 28px);
+    animation: roadScroll 0.9s linear infinite;
+}
+
+@keyframes roadScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-28px); }
+}
+
+.bus-road-mover {
+    position: absolute;
+    left: 0;
+    bottom: 12px;
+    width: 155px;
+    height: 76px;
+    animation: vehicleDrive 8s linear infinite;
+}
+
+@keyframes vehicleDrive {
+    0% { transform: translateX(-220px); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateX(380px); opacity: 0; }
+}
+
+.transport-anim-banner {
+    margin: 10px 0 16px;
+    pointer-events: none;
+}
+
+.transport-anim-banner .anim-scene-card {
+    max-width: 540px;
+    margin: 0 auto;
+}
+
+/* 6. WEATHER ANIMATION STAGE */
+.weather-anim-stage {
+    position: relative;
+    max-width: 440px;
+    height: 150px;
+    margin: 14px auto 8px;
+    border-radius: 18px;
+    background: rgba(8, 24, 48, 0.78);
+    border: 1px solid rgba(66, 232, 213, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px 18px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.weather-lottie {
+    width: 120px;
+    height: 120px;
+    flex-shrink: 0;
+    z-index: 2;
+}
+
+.weather-stage-label {
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: #e2f5ff;
+    z-index: 2;
+}
+
+.weather-atmo-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.weather-mode-sunny {
+    background: radial-gradient(circle at 22% 30%, rgba(255, 209, 102, 0.2), rgba(8, 24, 48, 0.85) 68%);
+}
+
+.weather-mode-rainy .weather-atmo-layer {
+    background-image: repeating-linear-gradient(
+        105deg,
+        transparent 0 18px,
+        rgba(66, 232, 213, 0.18) 18px 20px
+    );
+    background-size: 40px 40px;
+    animation: rainStreak 0.7s linear infinite;
+}
+
+@keyframes rainStreak {
+    from { background-position: 0 0; }
+    to { background-position: -14px 40px; }
+}
+
+.weather-mode-snowy .weather-atmo-layer {
+    background-image:
+        radial-gradient(circle 2.5px at 20% 20%, rgba(255, 255, 255, 0.75) 99%, transparent),
+        radial-gradient(circle 2px at 65% 40%, rgba(220, 245, 255, 0.7) 99%, transparent),
+        radial-gradient(circle 3px at 82% 75%, rgba(255, 255, 255, 0.65) 99%, transparent);
+    background-size: 90px 90px;
+    animation: snowDrift 3.6s linear infinite;
+}
+
+@keyframes snowDrift {
+    from { background-position: 0 0; }
+    to { background-position: 18px 90px; }
+}
+
+/* 7. NEARBY PLACES ANIMATED STAGE */
+.nearby-anim-stage {
+    position: relative;
+    max-width: 340px;
+    height: 118px;
+    margin: 12px auto 6px;
+    border-radius: 16px;
+    background: rgba(6, 20, 42, 0.72);
+    border: 1px solid rgba(66, 232, 213, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.nearby-lottie {
+    width: 240px;
+    height: 110px;
+    z-index: 2;
+}
+
+.nearby-radar-ring {
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 2px solid rgba(66, 232, 213, 0.35);
+    animation: radarPulse 2.8s ease-out infinite;
+}
+
+@keyframes radarPulse {
+    0% { transform: scale(0.5); opacity: 0.8; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* 8. AI ASSISTANT ANIMATED HEADER ORB */
+.assistant-title-with-anim {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.assistant-orb-lottie {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.assistant-orb-lottie.is-thinking {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 16px rgba(66, 232, 213, 0.65));
 }
 
 @media (prefers-reduced-motion: reduce) {

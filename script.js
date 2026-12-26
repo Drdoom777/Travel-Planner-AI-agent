@@ -2,6 +2,12 @@
 // WANDERWISE — FRONTEND APPLICATION LOGIC
 // =====================================================
 
+// Flask backend base URL (supports both VS Code Live Server on :5500 and Flask on :5000)
+const API_BASE_URL =
+    window.location.hostname === "localhost" && window.location.port === "5000"
+        ? "http://localhost:5000"
+        : "http://127.0.0.1:5000";
+
 window.currentTrip = null;
 window.wanderWiseMap = null;
 window.wanderWiseRouteBounds = null;
@@ -46,19 +52,25 @@ function loaderHTML(message) {
     `;
 }
 
-async function apiRequest(url, options = {}) {
+async function apiRequest(endpoint, options = {}) {
+    const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint}`;
+    const defaultHeaders = options.body ? { "Content-Type": "application/json" } : {};
+
     let response;
     try {
         response = await fetch(url, {
+            ...options,
             headers: {
-                "Content-Type": "application/json",
+                ...defaultHeaders,
                 ...(options.headers || {})
-            },
-            ...options
+            }
         });
-    } catch (_) {
+    } catch (err) {
+        if (err && err.name === "AbortError") {
+            throw err;
+        }
         throw new Error(
-            "Cannot connect to the Flask server. Start it with 'python app.py' and open http://127.0.0.1:5000."
+            `Cannot connect to the Flask backend at ${API_BASE_URL}. Start it with 'python app.py' in a separate terminal.`
         );
     }
 
@@ -72,7 +84,7 @@ async function apiRequest(url, options = {}) {
     if (!response.ok) {
         if (response.status === 405 && !data.error) {
             throw new Error(
-                "Request failed (HTTP 405 - Method Not Allowed). Make sure Flask is running ('python app.py') and open http://127.0.0.1:5000 instead of Live Server."
+                `Request failed (HTTP 405 - Method Not Allowed) at ${url}. Ensure Flask ('python app.py') is running on port 5000.`
             );
         }
         throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
@@ -81,9 +93,9 @@ async function apiRequest(url, options = {}) {
 }
 
 async function geocodePlace(place) {
-    // Prefer Flask cached geocoder when served by app.py; fallback to Nominatim directly.
+    // Prefer Flask cached geocoder on API_BASE_URL; fallback to Nominatim directly.
     try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(place)}`);
+        const res = await fetch(`${API_BASE_URL}/api/geocode?q=${encodeURIComponent(place)}`);
         if (res.ok) {
             return await res.json();
         }
@@ -117,14 +129,14 @@ async function geocodePlace(place) {
 
 function prefillDestinationAcrossTools(destination, origin = "", budget = "", days = "") {
     if (destination) {
-        const destIds = ["destination", "budgetDestination", "packingDestination", "nearbyDestination", "quickWeatherInput"];
+        const destIds = ["destination", "budgetDestination", "packingDestination", "nearbyDestination", "quickWeatherInput", "flightTo", "busTo", "trainTo", "hotelCity"];
         destIds.forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = destination;
         });
     }
     if (origin) {
-        ["origin", "budgetOrigin"].forEach(id => {
+        ["origin", "budgetOrigin", "flightFrom", "busFrom", "trainFrom"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = origin;
         });
@@ -147,7 +159,7 @@ function prefillDestinationAcrossTools(destination, origin = "", budget = "", da
 // PAGE NAVIGATION & MOBILE MENU
 // =====================================================
 
-function showPage(pageId) {
+function showPage(pageId, { skipScroll = false } = {}) {
     document.querySelectorAll(".page").forEach(page => {
         page.classList.remove("active");
     });
@@ -161,6 +173,10 @@ function showPage(pageId) {
     document.querySelectorAll(".nav-links a[data-page]").forEach(link => {
         link.classList.toggle("active-nav", link.dataset.page === navTarget);
     });
+    const ourTeamLink = document.getElementById("navOurTeamLink");
+    if (ourTeamLink) {
+        ourTeamLink.classList.remove("active-nav");
+    }
 
     const navLinks = document.getElementById("navLinks");
     const navToggle = document.getElementById("navToggle");
@@ -169,7 +185,13 @@ function showPage(pageId) {
         if (navToggle) navToggle.setAttribute("aria-expanded", "false");
     }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!skipScroll) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if (typeof activatePageAnimations === "function") {
+        activatePageAnimations(pageId);
+    }
 
     if (pageId === "route" && window.wanderWiseMap) {
         setTimeout(() => {
@@ -196,6 +218,23 @@ document.querySelectorAll("[data-page]").forEach(link => {
         showPage(this.dataset.page);
     });
 });
+
+const navOurTeamLink = document.getElementById("navOurTeamLink");
+if (navOurTeamLink) {
+    navOurTeamLink.addEventListener("click", event => {
+        event.preventDefault();
+        showPage("home", { skipScroll: true });
+        document.querySelectorAll(".nav-links a").forEach(link => {
+            link.classList.toggle("active-nav", link === navOurTeamLink);
+        });
+        const teamSection = document.getElementById("ourTeamSection");
+        if (teamSection) {
+            setTimeout(() => {
+                teamSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 40);
+        }
+    });
+}
 
 const navToggleBtn = document.getElementById("navToggle");
 if (navToggleBtn) {
@@ -243,6 +282,10 @@ async function fetchAndRenderWeather(placeName, coords = null) {
         const weatherData = await weatherResponse.json();
         const current = weatherData.current;
         const daily = weatherData.daily;
+
+        if (typeof updateWeatherAnimation === "function") {
+            updateWeatherAnimation(current.weather_code);
+        }
 
         let forecastHTML = "";
         for (let i = 0; i < daily.time.length; i++) {
@@ -298,10 +341,29 @@ if (travelForm) {
         const destination = document.getElementById("destination").value.trim();
         const budget = Number(document.getElementById("plannerBudget").value);
         const days = Number(document.getElementById("days").value);
+        const startDateInput = document.getElementById("plannerStartDate")?.value || "";
+        const travelersCount = Math.max(1, Math.min(20, Number(document.getElementById("plannerTravelers")?.value || 1)));
 
         if (!origin || !destination || budget <= 0 || days < 1 || days > 30) {
             showToast("Please enter valid travel details (1–30 days, positive budget).");
             return;
+        }
+
+        let formattedDates = "Flexible Dates";
+        let endDateInput = "";
+        if (startDateInput) {
+            const parsedStart = new Date(startDateInput + "T00:00:00");
+            const todayMidnight = new Date(new Date().toDateString());
+            if (Number.isNaN(parsedStart.getTime()) || parsedStart < todayMidnight) {
+                showToast("Departure date cannot be in the past.");
+                return;
+            }
+            const computedEnd = new Date(parsedStart);
+            computedEnd.setDate(computedEnd.getDate() + Math.max(0, days - 1));
+            endDateInput = formatLocalYYYYMMDD(computedEnd);
+            formattedDates = startDateInput === endDateInput
+                ? startDateInput
+                : `${startDateInput} to ${endDateInput}`;
         }
 
         const tripResults = document.getElementById("tripResults");
@@ -314,82 +376,125 @@ if (travelForm) {
         bookingResults.innerHTML = loaderHTML("Preparing your booking links...");
 
         try {
-            const start = await geocodePlace(origin);
-            const end = await geocodePlace(destination);
+            // 1. Generate destination-specific, unique-per-day, budget-aware itinerary from unified Flask engine
+            const genResponse = await apiRequest("/api/itinerary/generate", {
+                method: "POST",
+                body: JSON.stringify({
+                    origin,
+                    destination,
+                    budget,
+                    days,
+                    travelers: travelersCount,
+                    dates: formattedDates
+                })
+            });
+            const generatedPlan = genResponse.plan;
+            const resolvedDest = generatedPlan.destination || destination;
 
             // Sync destination across other tools
-            prefillDestinationAcrossTools(destination, origin, budget, days);
+            prefillDestinationAcrossTools(resolvedDest, origin, budget, days);
 
-            // Fetch weather in background
-            fetchAndRenderWeather(destination, end);
-
-            // Driving route via OSRM (graceful fallback if ocean separates origin & destination)
-            let distanceText = "Not drivable (flight/sea route)";
-            let durationText = "See flight options";
+            // 2. Geocode & compute driving route gracefully (non-blocking if external Nominatim/OSRM is unavailable)
+            let start = null;
+            let end = null;
+            let distanceText = "Not drivable / map preview unavailable";
+            let durationText = "See transport & flight options";
             let routeGeometryCoords = null;
 
             try {
-                const routeURL =
-                    `https://router.project-osrm.org/route/v1/driving/` +
-                    `${start.lon},${start.lat};${end.lon},${end.lat}` +
-                    "?overview=full&geometries=geojson";
-                const routeResponse = await fetch(routeURL);
-                if (routeResponse.ok) {
-                    const routeData = await routeResponse.json();
-                    if (routeData.code === "Ok" && routeData.routes.length) {
-                        const route = routeData.routes[0];
-                        distanceText = `${(route.distance / 1000).toFixed(1)} km`;
-                        durationText = `${(route.duration / 3600).toFixed(1)} hours`;
-                        routeGeometryCoords = route.geometry.coordinates.map(pt => [pt[1], pt[0]]);
+                start = await geocodePlace(origin);
+                end = await geocodePlace(resolvedDest);
+                fetchAndRenderWeather(resolvedDest, end);
+
+                try {
+                    const routeURL =
+                        `https://router.project-osrm.org/route/v1/driving/` +
+                        `${start.lon},${start.lat};${end.lon},${end.lat}` +
+                        "?overview=full&geometries=geojson";
+                    const routeResponse = await fetch(routeURL);
+                    if (routeResponse.ok) {
+                        const routeData = await routeResponse.json();
+                        if (routeData.code === "Ok" && routeData.routes.length) {
+                            const route = routeData.routes[0];
+                            distanceText = `${(route.distance / 1000).toFixed(1)} km`;
+                            durationText = `${(route.duration / 3600).toFixed(1)} hours`;
+                            routeGeometryCoords = route.geometry.coordinates.map(pt => [pt[1], pt[0]]);
+                        } else {
+                            distanceText = "Not drivable (flight/sea route)";
+                            durationText = "See flight options";
+                        }
                     }
+                } catch (_) {
+                    distanceText = "Not drivable (flight/sea route)";
+                    durationText = "See flight options";
                 }
             } catch (_) {
-                // Keep non-drivable fallback
+                fetchAndRenderWeather(resolvedDest);
             }
 
-            // Build itinerary
-            const dailyBudget = Math.round(budget / days);
-            const itineraryItems = [];
-            let itineraryHTML = "";
+            const dayPlans = generatedPlan.dayPlans || [];
+            const itineraryItems = generatedPlan.itineraryItems || dayPlans.map(dp => ({
+                day: dp.day,
+                summary: dp.summary,
+                dailyBudget: dp.dailyBudget
+            }));
+            const dailyBudget = generatedPlan.dailyBudget || Math.round(budget / days);
 
-            for (let i = 1; i <= days; i++) {
-                const summary =
-                    i === 1
-                        ? `Arrival from ${origin}, check-in & sunset walk.`
-                        : i === days
-                        ? "Local café breakfast, souvenir shopping & departure."
-                        : "Morning local attractions, afternoon food tasting & evening markets.";
-                itineraryItems.push({ day: i, summary, dailyBudget });
-                itineraryHTML += `
-                    <div class="feature-card">
-                        <h3>📅 Day ${i}</h3>
-                        <p>🌅 Morning: ${i === 1 ? `Arrive in ${safeHTML(destination)} & settle in` : "Explore top local attractions"}.</p>
-                        <p>🍽 Afternoon: Enjoy regional food & sightseeing.</p>
-                        <p>🌆 Evening: ${i === days ? "Wrap up & prepare for return" : "Discover local markets & viewpoints"}.</p>
-                        <p>💰 Daily budget: ₹${dailyBudget.toLocaleString("en-IN")}</p>
-                    </div>
-                `;
-            }
+            const itineraryHTML = dayPlans.map(dp => `
+                <div class="feature-card">
+                    <h3>📅 Day ${dp.day}: ${safeHTML(dp.title || `Explore ${resolvedDest}`)}</h3>
+                    ${dp.zone ? `<p style="color:var(--accent); font-size:13px; margin-bottom:8px;">📍 Zone: ${safeHTML(dp.zone)}</p>` : ""}
+                    <p>🌅 <strong>Morning:</strong> ${safeHTML(dp.morning)}</p>
+                    <p>🍽 <strong>Afternoon:</strong> ${safeHTML(dp.afternoon)}</p>
+                    <p>🌆 <strong>Evening:</strong> ${safeHTML(dp.evening)}</p>
+                    ${dp.dining ? `<p>🍲 <strong>Food Suggestion:</strong> ${safeHTML(dp.dining)}</p>` : ""}
+                    <p>💰 <strong>Daily budget:</strong> ₹${Number(dp.dailyBudget || dailyBudget).toLocaleString("en-IN")}${dp.estimatedDaySpend ? ` (est. local/food ~₹${Number(dp.estimatedDaySpend).toLocaleString("en-IN")})` : ""}</p>
+                </div>
+            `).join("");
+
+            const baseTransportGuide = generatedPlan.transportationInfo || "";
+            const routeLineText = distanceText.startsWith("Not drivable")
+                ? `Route ${origin} → ${resolvedDest}: ${distanceText}.`
+                : `Driving route ${origin} → ${resolvedDest}: ~${distanceText} (estimated ${durationText} via OpenStreetMap/OSRM).`;
+            const transportInfoText = baseTransportGuide ? `${routeLineText} ${baseTransportGuide}` : routeLineText;
 
             window.currentTrip = {
+                ...generatedPlan,
+                source: "Trip Planner",
+                title: `${days}-Day ${resolvedDest} Trip`,
                 origin,
-                destination,
+                destination: resolvedDest,
+                dates: formattedDates,
+                startDate: startDateInput,
+                endDate: endDateInput,
                 budget,
+                estimatedTotal: generatedPlan.estimatedTotal || budget,
                 days,
+                travelers: travelersCount,
                 dailyBudget,
                 distance: distanceText,
                 duration: durationText,
-                itineraryItems
+                transportationInfo: transportInfoText,
+                itineraryItems,
+                dayPlans
             };
+            window.currentTrip.planHash = computePlanHash(window.currentTrip);
+
+            const budgetNoteBanner = generatedPlan.budgetNote
+                ? `<div class="budget-banner ${generatedPlan.estimatedTotal > budget ? "warning" : "ok"}" style="margin-bottom:16px;">
+                        <strong>${safeHTML(generatedPlan.budgetTier || "Balanced")} Plan:</strong> ${safeHTML(generatedPlan.budgetNote)}
+                        <span style="display:block; font-size:12px; margin-top:4px; opacity:0.85;">Approximate estimate: ~₹${Number(generatedPlan.estimatedTotal || budget).toLocaleString("en-IN")} total (${travelersCount} traveller${travelersCount > 1 ? "s" : ""}), not live booking prices.</span>
+                   </div>`
+                : "";
 
             tripResults.innerHTML = `
                 <div class="budget-summary-grid">
                     <div class="stat-card">
                         <div class="stat-label">Route</div>
-                        <div class="stat-value" style="font-size:18px;">${safeHTML(origin)} → ${safeHTML(destination)}</div>
+                        <div class="stat-value" style="font-size:18px;">${safeHTML(origin)} → ${safeHTML(resolvedDest)}</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Total Budget</div>
+                        <div class="stat-label">Target Budget (${travelersCount} pax)</div>
                         <div class="stat-value">₹${budget.toLocaleString("en-IN")}</div>
                     </div>
                     <div class="stat-card">
@@ -397,19 +502,27 @@ if (travelForm) {
                         <div class="stat-value">₹${dailyBudget.toLocaleString("en-IN")}</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Duration</div>
-                        <div class="stat-value">${days} Days</div>
+                        <div class="stat-label">Duration • Pace</div>
+                        <div class="stat-value" style="font-size:18px;">${days} Days • ${safeHTML(generatedPlan.budgetTier || "Balanced")}</div>
                     </div>
                 </div>
 
+                ${budgetNoteBanner}
+
+                <div class="inline-actions" style="justify-content:center; margin-bottom:16px;">
+                    <button type="button" onclick="downloadCurrentTripPDF()">Download PDF 📄</button>
+                    <button type="button" onclick="openSaveTripModal(window.currentTrip)">Save to My Trips 💾</button>
+                    <button type="button" class="btn-secondary" onclick="openPlanPreviewModal(window.currentTrip)">Preview Plan 👁</button>
+                    <button type="button" class="btn-secondary" onclick="checkCurrentTripTransport()">Check Transport Availability 🚆</button>
+                </div>
+
                 <div class="inline-actions" style="justify-content:center; margin-bottom:20px;">
-                    <button type="button" onclick="openSaveTripModal()">Save This Trip 💾</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('budget')">Optimize Budget 💰</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('packing')">Packing List 🎒</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('nearby')">Nearby Places 📍</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('weather')">Weather 🌤</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('route')">Route Map 🗺️</button>
-                    <button type="button" class="btn-secondary" onclick="showPage('booking')">Flights &amp; Hotels ✈️</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('budget')">Optimize Budget 💰</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('packing')">Packing List 🎒</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('nearby')">Nearby Places 📍</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('weather')">Weather 🌤</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('route')">Route Map 🗺️</button>
+                    <button type="button" class="btn-secondary btn-small" onclick="showPage('booking')">Flights &amp; Hotels ✈️</button>
                 </div>
 
                 <div class="feature-grid">${itineraryHTML}</div>
@@ -419,14 +532,14 @@ if (travelForm) {
             routeResults.innerHTML = `
                 <div class="budget-summary-grid">
                     <div class="stat-card"><div class="stat-label">From</div><div class="stat-value" style="font-size:18px;">${safeHTML(origin)}</div></div>
-                    <div class="stat-card"><div class="stat-label">To</div><div class="stat-value" style="font-size:18px;">${safeHTML(destination)}</div></div>
+                    <div class="stat-card"><div class="stat-label">To</div><div class="stat-value" style="font-size:18px;">${safeHTML(resolvedDest)}</div></div>
                     <div class="stat-card"><div class="stat-label">Distance</div><div class="stat-value" style="font-size:20px;">${safeHTML(distanceText)}</div></div>
                     <div class="stat-card"><div class="stat-label">Estimated Drive</div><div class="stat-value" style="font-size:20px;">${safeHTML(durationText)}</div></div>
                 </div>
                 <p style="text-align:center; color: var(--text-muted); margin-top: 8px;">Route data: OpenStreetMap / OSRM</p>
             `;
 
-            if (typeof L !== "undefined") {
+            if (typeof L !== "undefined" && start && end) {
                 if (window.wanderWiseMap) {
                     window.wanderWiseMap.remove();
                     window.wanderWiseMap = null;
@@ -442,7 +555,7 @@ if (travelForm) {
 
                 const endMarker = L.marker([end.lat, end.lon])
                     .addTo(window.wanderWiseMap)
-                    .bindPopup("Destination: " + safeHTML(destination));
+                    .bindPopup("Destination: " + safeHTML(resolvedDest));
 
                 if (routeGeometryCoords) {
                     const routeLine = L.polyline(routeGeometryCoords, {
@@ -461,51 +574,96 @@ if (travelForm) {
                 window.wanderWiseMap.fitBounds(window.wanderWiseRouteBounds, { padding: [30, 30] });
             }
 
-            // Booking links
-            const mapsLink = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
-            const flightLink = `https://www.google.com/travel/flights?q=${encodeURIComponent("Flights from " + origin + " to " + destination)}`;
-            const hotelLink = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(destination)}`;
+            // Booking links (Flights, Buses, Trains & Hotels)
+            const mapsLink = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(resolvedDest)}`;
+            const defaultDepDate = startDateInput || addDaysYYYYMMDD(getTodayYYYYMMDD(), 1);
+            const defaultRetDate = endDateInput || (days > 1 ? addDaysYYYYMMDD(defaultDepDate, days - 1) : "");
+            const flightQuery = `Flights from ${origin} to ${resolvedDest} on ${defaultDepDate}` + (defaultRetDate ? ` return ${defaultRetDate}` : "");
+            const flightLink = `https://www.google.com/travel/flights?q=${encodeURIComponent(flightQuery)}`;
+            const hotelLink = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(resolvedDest)}`;
 
             bookingResults.innerHTML = `
                 <div class="feature-grid">
-                    <div class="feature-card">
+                    <div class="feature-card" style="text-align:left;">
                         <h3>✈️ Book Flights</h3>
-                        <p>Search flights from ${safeHTML(origin)} to ${safeHTML(destination)}.</p>
-                        <a href="${flightLink}" target="_blank" rel="noopener">Search Flights →</a>
+                        <p>Search flights from ${safeHTML(origin)} to ${safeHTML(resolvedDest)}.</p>
+                        <label for="flightFrom">From City / Airport</label>
+                        <input id="flightFrom" value="${safeHTML(origin)}" placeholder="e.g. Bengaluru or BLR">
+                        <label for="flightTo">To City / Airport</label>
+                        <input id="flightTo" value="${safeHTML(resolvedDest)}" placeholder="e.g. Delhi or DEL">
+                        <label for="flightDate">Departure Date</label>
+                        <input type="date" id="flightDate" value="${safeHTML(defaultDepDate)}">
+                        <label for="flightReturnDate">Return Date <span class="label-hint">(Optional)</span></label>
+                        <input type="date" id="flightReturnDate" value="${safeHTML(defaultRetDate)}">
+                        <label for="flightPassengers">Passengers</label>
+                        <input type="number" id="flightPassengers" min="1" max="20" value="${travelersCount}">
+                        <div class="inline-actions" style="margin-top:8px;">
+                            <button type="button" onclick="searchFlights()">Search Flights ✈️</button>
+                            <a href="${flightLink}" target="_blank" rel="noopener" class="place-link">Google Flights →</a>
+                        </div>
                     </div>
 
-                    <div class="feature-card">
-                        <h3>🏨 Book Hotels</h3>
-                        <p>Find hotels and stays in ${safeHTML(destination)}.</p>
-                        <a href="${hotelLink}" target="_blank" rel="noopener">Find Hotels →</a>
+                    <div class="feature-card" style="text-align:left;">
+                        <h3>🚌 Book Bus Tickets</h3>
+                        <p>Search intercity AC, Sleeper, and Volvo buses from ${safeHTML(origin)} to ${safeHTML(resolvedDest)}.</p>
+                        <label for="busFrom">From City</label>
+                        <input id="busFrom" value="${safeHTML(origin)}" placeholder="e.g. Bengaluru">
+                        <label for="busTo">To City</label>
+                        <input id="busTo" value="${safeHTML(resolvedDest)}" placeholder="e.g. Goa">
+                        <label for="busDate">Journey Date</label>
+                        <input type="date" id="busDate" value="${safeHTML(defaultDepDate)}">
+                        <div class="inline-actions" style="margin-top:8px;">
+                            <button type="button" onclick="searchBuses()">Search Buses 🚌</button>
+                            <a href="https://www.redbus.in/" target="_blank" rel="noopener" class="place-link">Open redBus →</a>
+                        </div>
                     </div>
 
                     <div class="feature-card" style="text-align:left;">
                         <h3>🚆 Book Train Tickets</h3>
-                        <p>Search Indian Railways trains and reserve seats.</p>
+                        <p>Search Indian Railways trains and reserve seats on IRCTC.</p>
                         <label for="trainFrom">From Station / City</label>
                         <input id="trainFrom" value="${safeHTML(origin)}" placeholder="Enter starting station">
                         <label for="trainTo">To Station / City</label>
-                        <input id="trainTo" value="${safeHTML(destination)}" placeholder="Enter destination station">
+                        <input id="trainTo" value="${safeHTML(resolvedDest)}" placeholder="Enter destination station">
                         <label for="trainDate">Journey Date</label>
-                        <input type="date" id="trainDate">
+                        <input type="date" id="trainDate" value="${safeHTML(defaultDepDate)}">
                         <button type="button" onclick="searchTrains()">Search Trains 🚆</button>
                     </div>
+
+                    <div class="feature-card" style="text-align:left;">
+                        <h3>🏨 Book Hotels</h3>
+                        <p>Find hotels and stays in ${safeHTML(resolvedDest)}.</p>
+                        <label for="hotelCity">Destination City</label>
+                        <input id="hotelCity" value="${safeHTML(resolvedDest)}" placeholder="e.g. Goa">
+                        <label for="hotelCheckIn">Check-in Date <span class="label-hint">(Optional)</span></label>
+                        <input type="date" id="hotelCheckIn" value="${safeHTML(defaultDepDate)}">
+                        <label for="hotelCheckOut">Check-out Date <span class="label-hint">(Optional)</span></label>
+                        <input type="date" id="hotelCheckOut" value="${safeHTML(defaultRetDate)}">
+                        <div class="inline-actions" style="margin-top:8px;">
+                            <button type="button" onclick="searchHotels()">Search Hotels 🏨</button>
+                            <a href="${hotelLink}" target="_blank" rel="noopener" class="place-link">Booking.com →</a>
+                        </div>
+                    </div>
                 </div>
+                <div id="flightMessage"></div>
+                <div id="busMessage"></div>
                 <div id="trainMessage"></div>
+                <div id="hotelMessage"></div>
                 <p style="text-align:center; margin-top: 20px;">
                     <a href="${mapsLink}" target="_blank" rel="noopener">Open Driving Route in Google Maps →</a>
                 </p>
             `;
 
-            showToast(`Trip to ${destination} generated!`);
+            showToast(`Trip to ${resolvedDest} generated!`);
         } catch (error) {
             tripResults.innerHTML = `
                 <div class="budget-banner warning">
                     <strong>Unable to plan your trip:</strong> ${safeHTML(error.message)}
                 </div>
-                <p style="text-align:center; color:var(--text-muted);">Please check your city names and internet connection, then try again.</p>
+                <p style="text-align:center; color:var(--text-muted);">Please check your destination, budget, and duration, then try again.</p>
             `;
+            routeResults.innerHTML = `<p class="empty-state">Plan a valid trip to preview your interactive route map.</p>`;
+            bookingResults.innerHTML = `<p class="empty-state">Generate a valid trip in the Trip Planner to see personalized booking links.</p>`;
         }
     });
 }
@@ -537,12 +695,165 @@ function searchTrains() {
             <h3>🚆 Ready to book your train!</h3>
             <p>From: ${safeHTML(from)} → To: ${safeHTML(to)}</p>
             <p>Journey Date: ${safeHTML(date)}</p>
-            <p>Continue to the official Indian Railways booking portal:</p>
-            <a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener">
-                Book Train Tickets on IRCTC →
-            </a>
+            <p>Continue to the official Indian Railways booking portal or check availability in WanderWise:</p>
+            <div class="inline-actions" style="justify-content:center; margin-top:10px;">
+                <a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener" class="place-link">
+                    Book Train Tickets on IRCTC →
+                </a>
+                <button type="button" class="btn-small btn-secondary" onclick="openBookingInTransportChecker('train', '${safeHTML(from).replace(/'/g, "\\'")}', '${safeHTML(to).replace(/'/g, "\\'")}', '${safeHTML(date)}')">
+                    Check Live Availability
+                </button>
+            </div>
         </div>
     `;
+}
+
+function searchFlights() {
+    const fromEl = document.getElementById("flightFrom");
+    const toEl = document.getElementById("flightTo");
+    const dateEl = document.getElementById("flightDate");
+    const returnEl = document.getElementById("flightReturnDate");
+    const paxEl = document.getElementById("flightPassengers");
+    const message = document.getElementById("flightMessage");
+    if (!fromEl || !toEl || !dateEl || !message) return;
+
+    const from = fromEl.value.trim();
+    const to = toEl.value.trim();
+    const depDate = dateEl.value;
+    const retDate = returnEl ? returnEl.value : "";
+    const passengers = Math.max(1, Math.min(20, Number(paxEl?.value || 1)));
+
+    if (!from || !to || !depDate) {
+        showToast("Please enter origin, destination, and departure date for flights.");
+        return;
+    }
+    if (from.toLowerCase() === to.toLowerCase()) {
+        showToast("Origin and destination cannot be the same.");
+        return;
+    }
+
+    const todayStr = getTodayYYYYMMDD();
+    if (depDate < todayStr) {
+        showToast("Flight departure date cannot be in the past.");
+        return;
+    }
+    if (retDate && retDate < depDate) {
+        showToast("Return date cannot be earlier than departure date.");
+        return;
+    }
+
+    const queryText = `Flights from ${from} to ${to} on ${depDate}` + (retDate ? ` return ${retDate}` : "");
+    const googleFlightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(queryText)}`;
+    const skyscannerUrl = `https://www.skyscanner.co.in/`;
+
+    message.innerHTML = `
+        <div class="weather-card">
+            <h3>✈️ Ready to book your flight!</h3>
+            <p>Route: ${safeHTML(from)} → ${safeHTML(to)} (${passengers} passenger${passengers > 1 ? "s" : ""})</p>
+            <p>Departure: ${safeHTML(depDate)}${retDate ? ` • Return: ${safeHTML(retDate)}` : " (One-Way)"}</p>
+            <div class="inline-actions" style="justify-content:center; margin-top:10px;">
+                <a href="${googleFlightsUrl}" target="_blank" rel="noopener" class="place-link">Book on Google Flights →</a>
+                <a href="${skyscannerUrl}" target="_blank" rel="noopener" class="place-link">Compare on Skyscanner →</a>
+                <button type="button" class="btn-small btn-secondary" onclick="openBookingInTransportChecker('flight', '${safeHTML(from).replace(/'/g, "\\'")}', '${safeHTML(to).replace(/'/g, "\\'")}', '${safeHTML(depDate)}', '${safeHTML(retDate)}', ${passengers})">
+                    Check Live Availability
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function searchBuses() {
+    const fromEl = document.getElementById("busFrom");
+    const toEl = document.getElementById("busTo");
+    const dateEl = document.getElementById("busDate");
+    const message = document.getElementById("busMessage");
+    if (!fromEl || !toEl || !dateEl || !message) return;
+
+    const from = fromEl.value.trim();
+    const to = toEl.value.trim();
+    const date = dateEl.value;
+
+    if (!from || !to || !date) {
+        showToast("Please enter origin city, destination city, and journey date for buses.");
+        return;
+    }
+    if (from.toLowerCase() === to.toLowerCase()) {
+        showToast("Origin and destination cannot be the same.");
+        return;
+    }
+
+    const todayStr = getTodayYYYYMMDD();
+    if (date < todayStr) {
+        showToast("Bus journey date cannot be in the past.");
+        return;
+    }
+
+    message.innerHTML = `
+        <div class="weather-card">
+            <h3>🚌 Ready to book your bus!</h3>
+            <p>From: ${safeHTML(from)} → To: ${safeHTML(to)}</p>
+            <p>Journey Date: ${safeHTML(date)}</p>
+            <p>Continue to an authorized intercity bus booking portal or check availability in WanderWise:</p>
+            <div class="inline-actions" style="justify-content:center; margin-top:10px;">
+                <a href="https://www.redbus.in/" target="_blank" rel="noopener" class="place-link">Book Bus Tickets on redBus →</a>
+                <a href="https://www.abhibus.com/" target="_blank" rel="noopener" class="place-link">Compare on AbhiBus →</a>
+                <button type="button" class="btn-small btn-secondary" onclick="openBookingInTransportChecker('bus', '${safeHTML(from).replace(/'/g, "\\'")}', '${safeHTML(to).replace(/'/g, "\\'")}', '${safeHTML(date)}')">
+                    Check Live Availability
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function searchHotels() {
+    const cityEl = document.getElementById("hotelCity");
+    const inEl = document.getElementById("hotelCheckIn");
+    const outEl = document.getElementById("hotelCheckOut");
+    const message = document.getElementById("hotelMessage");
+    if (!cityEl || !message) return;
+
+    const city = cityEl.value.trim();
+    const checkIn = inEl ? inEl.value : "";
+    const checkOut = outEl ? outEl.value : "";
+
+    if (!city) {
+        showToast("Please enter a destination city to search hotels.");
+        return;
+    }
+    const todayStr = getTodayYYYYMMDD();
+    if (checkIn && checkIn < todayStr) {
+        showToast("Check-in date cannot be in the past.");
+        return;
+    }
+    if (checkIn && checkOut && checkOut < checkIn) {
+        showToast("Check-out date cannot be earlier than check-in date.");
+        return;
+    }
+
+    let bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(city)}`;
+    if (checkIn) bookingUrl += `&checkin=${encodeURIComponent(checkIn)}`;
+    if (checkOut) bookingUrl += `&checkout=${encodeURIComponent(checkOut)}`;
+
+    message.innerHTML = `
+        <div class="weather-card">
+            <h3>🏨 Ready to book your stay in ${safeHTML(city)}!</h3>
+            ${checkIn ? `<p>Check-in: ${safeHTML(checkIn)}${checkOut ? ` • Check-out: ${safeHTML(checkOut)}` : ""}</p>` : ""}
+            <a href="${bookingUrl}" target="_blank" rel="noopener" class="place-link">Find Hotels on Booking.com →</a>
+        </div>
+    `;
+}
+
+function openBookingInTransportChecker(mode, origin, destination, depDate, retDate = "", passengers = 1) {
+    if (transportOriginInput) transportOriginInput.value = origin;
+    if (transportDestinationInput) transportDestinationInput.value = destination;
+    if (transportDepartureInput && depDate) transportDepartureInput.value = depDate;
+    if (transportTripTypeSelect) transportTripTypeSelect.value = retDate ? "round_trip" : "one_way";
+    syncTransportTripTypeUI();
+    if (transportReturnInput && retDate) transportReturnInput.value = retDate;
+    if (transportPassengersInput) transportPassengersInput.value = String(passengers || 1);
+    if (transportModeSelect) transportModeSelect.value = mode || "all";
+    showPage("transport");
+    runTransportAvailabilitySearch();
 }
 
 // =====================================================
@@ -573,7 +884,10 @@ function clearAssistantFeedback() {
     }
 }
 
-function appendChatBubble(role, text, isTyping = false) {
+const generatedChatPlans = new Map();
+let chatPlanSeq = 0;
+
+function appendChatBubble(role, text, isTyping = false, planObj = null, metaInfo = null) {
     if (!chatMessagesEl) return null;
     const bubble = document.createElement("div");
     bubble.className = `chat-bubble ${role}`;
@@ -585,18 +899,67 @@ function appendChatBubble(role, text, isTyping = false) {
             </div>
         `;
     } else {
-        const label = role === "user" ? "You" : "WanderWise Assistant (Rule-Based)";
-        bubble.innerHTML = `<span class="chat-meta">${label}</span>${formatAssistantMarkdown(text)}`;
+        const isAI = Boolean(metaInfo && metaInfo.ai_powered);
+        const aiModel = metaInfo && metaInfo.model ? metaInfo.model : "OpenAI-Compatible";
+        const label = role === "user"
+            ? "You"
+            : (isAI ? `WanderWise AI (${safeHTML(aiModel)})` : "WanderWise Assistant (Rule-Based)");
+        let actionsHTML = "";
+        if (role === "assistant" && planObj && Array.isArray(planObj.dayPlans) && planObj.dayPlans.length) {
+            chatPlanSeq += 1;
+            const planKey = `chatplan_${chatPlanSeq}`;
+            const normalized = normalizePlanObject({ ...planObj, source: isAI ? "Chatbot (AI)" : "Chatbot" });
+            generatedChatPlans.set(planKey, normalized);
+            actionsHTML = `
+                <div class="chat-plan-actions">
+                    <button type="button" class="btn-small" onclick="downloadChatPlanPDF('${planKey}')">Download PDF 📄</button>
+                    <button type="button" class="btn-small btn-secondary" onclick="saveChatPlan('${planKey}')">Save to My Trips 💾</button>
+                    <button type="button" class="btn-small btn-secondary-action" onclick="previewChatPlan('${planKey}')">Preview Plan 👁</button>
+                </div>
+            `;
+        }
+        const fallbackHTML = (role === "assistant" && metaInfo && metaInfo.fallback_notice)
+            ? `<p style="font-size:12px; color:#ffbe76; margin-top:8px;">⚠️ ${safeHTML(metaInfo.fallback_notice)}</p>`
+            : "";
+        bubble.innerHTML = `<span class="chat-meta">${label}</span>${formatAssistantMarkdown(text)}${fallbackHTML}${actionsHTML}`;
     }
     chatMessagesEl.appendChild(bubble);
     chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
     return bubble;
 }
 
+function downloadChatPlanPDF(planKey) {
+    const plan = generatedChatPlans.get(planKey);
+    if (!plan) {
+        showToast("Unable to find that chatbot itinerary.");
+        return;
+    }
+    downloadPlanAsPDF(plan);
+}
+
+function saveChatPlan(planKey) {
+    const plan = generatedChatPlans.get(planKey);
+    if (!plan) {
+        showToast("Unable to find that chatbot itinerary.");
+        return;
+    }
+    openSaveTripModal(plan);
+}
+
+function previewChatPlan(planKey) {
+    const plan = generatedChatPlans.get(planKey);
+    if (!plan) {
+        showToast("Unable to find that chatbot itinerary.");
+        return;
+    }
+    openPlanPreviewModal(plan, { showSaveButton: true });
+}
+
 function renderAssistantWelcome() {
     if (!chatMessagesEl) return;
     chatMessagesEl.innerHTML = "";
     assistantHistory = [];
+    generatedChatPlans.clear();
     clearAssistantFeedback();
     appendChatBubble(
         "assistant",
@@ -616,6 +979,8 @@ async function sendAssistantMessage(messageText, { fromInput = false } = {}) {
 
     clearAssistantFeedback();
     isAssistantSending = true;
+    const orbEl = document.getElementById("lottieAssistantOrb");
+    if (orbEl) orbEl.classList.add("is-thinking");
 
     const sendBtn = document.getElementById("assistantSendBtn");
     if (sendBtn) {
@@ -641,7 +1006,17 @@ async function sendAssistantMessage(messageText, { fromInput = false } = {}) {
         }
 
         if (typingBubble) typingBubble.remove();
-        appendChatBubble("assistant", data.reply);
+        appendChatBubble("assistant", data.reply, false, data.plan || null, {
+            ai_powered: Boolean(data.ai_powered),
+            model: data.model || null,
+            fallback_notice: data.fallback_notice || ""
+        });
+        const pillEl = document.getElementById("assistantEnginePill");
+        if (pillEl) {
+            pillEl.textContent = data.ai_powered
+                ? `AI Connected • ${data.model || "OpenAI-Compatible"}`
+                : "Rule-Based Engine • AI-Ready";
+        }
         assistantHistory.push({ role: "user", text: trimmed });
         assistantHistory.push({ role: "assistant", text: data.reply });
 
@@ -660,6 +1035,8 @@ async function sendAssistantMessage(messageText, { fromInput = false } = {}) {
         appendChatBubble("assistant", `Sorry, I couldn't reach the assistant server: ${err.message}`);
     } finally {
         isAssistantSending = false;
+        const orbEl = document.getElementById("lottieAssistantOrb");
+        if (orbEl) orbEl.classList.remove("is-thinking");
         if (sendBtn) {
             sendBtn.disabled = false;
             sendBtn.textContent = "Send ➤";
@@ -670,6 +1047,16 @@ async function sendAssistantMessage(messageText, { fromInput = false } = {}) {
 
 if (assistantForm) {
     renderAssistantWelcome();
+    apiRequest("/api/health")
+        .then(health => {
+            const pillEl = document.getElementById("assistantEnginePill");
+            if (pillEl && health) {
+                pillEl.textContent = health.ai_configured
+                    ? `AI Connected • ${health.ai_model || "OpenAI-Compatible"}`
+                    : "Rule-Based Engine • AI-Ready (.env)";
+            }
+        })
+        .catch(() => {});
     assistantForm.addEventListener("submit", event => {
         event.preventDefault();
         sendAssistantMessage(assistantInput.value, { fromInput: true });
@@ -1152,7 +1539,260 @@ if (packingForm) {
 }
 
 // =====================================================
-// 6. SAVED TRIPS & TRAVEL DIARY (LOCALSTORAGE + DB-READY)
+// 6. MY TRAVEL HISTORY, SAVED TRIPS, PDF EXPORT & PREVIEW
+// =====================================================
+
+function computePlanHash(plan) {
+    const daySig = (plan.dayPlans || [])
+        .map(d => `${d.day}:${d.title || ""}:${d.summary || d.morning || ""}`)
+        .join("|");
+    return [
+        (plan.source || "Trip Planner").toLowerCase(),
+        (plan.origin || "").trim().toLowerCase(),
+        (plan.destination || "").trim().toLowerCase(),
+        Number(plan.days || 1),
+        Number(plan.budget || 0),
+        Number(plan.travelers || 1),
+        daySig.slice(0, 220)
+    ].join("::");
+}
+
+function getMatchingPackingChecklist(destination) {
+    try {
+        if (packingState && packingState.destination && destination) {
+            const pDest = packingState.destination.trim().toLowerCase();
+            const tDest = destination.trim().toLowerCase();
+            if (pDest === tDest || pDest.includes(tDest) || tDest.includes(pDest)) {
+                return packingState.categories || [];
+            }
+        }
+    } catch (_) {
+        // Ignore storage read errors
+    }
+    return [];
+}
+
+function normalizePlanObject(rawPlan) {
+    const days = Math.max(1, Number(rawPlan.days || (rawPlan.dayPlans || []).length || 1));
+    const destination = String(rawPlan.destination || "").trim();
+    const rawDayPlans = Array.isArray(rawPlan.dayPlans) && rawPlan.dayPlans.length
+        ? rawPlan.dayPlans
+        : (Array.isArray(rawPlan.itineraryItems) && rawPlan.itineraryItems.length
+            ? rawPlan.itineraryItems.map(item => ({
+                day: item.day,
+                title: `Day ${item.day}`,
+                morning: item.morning || item.summary || "",
+                afternoon: item.afternoon || "",
+                evening: item.evening || "",
+                summary: item.summary || "",
+                dailyBudget: item.dailyBudget || 0
+            }))
+            : Array.from({ length: days }, (_, idx) => ({
+                day: idx + 1,
+                title: `Day ${idx + 1} in ${destination || "Destination"}`,
+                morning: `Explore ${destination || "your destination"}`,
+                afternoon: "",
+                evening: "",
+                summary: `${days}-day trip plan for ${destination || "destination"}.`,
+                dailyBudget: 0
+            })));
+
+    const normalized = {
+        ...rawPlan,
+        source: rawPlan.source || "Trip Planner",
+        title: (rawPlan.title || `${days}-Day ${destination || "Travel"} Trip`).trim(),
+        origin: (rawPlan.origin || "").trim(),
+        destination,
+        dates: (rawPlan.dates || "Flexible Dates").trim(),
+        days,
+        travelers: Math.max(1, Number(rawPlan.travelers || 1)),
+        budget: Number(rawPlan.budget || 0),
+        estimatedTotal: Number(rawPlan.estimatedTotal || rawPlan.budget || 0),
+        dayPlans: rawDayPlans,
+        itineraryItems: rawDayPlans.map(d => ({
+            day: d.day,
+            summary: d.summary || d.morning || d.title,
+            dailyBudget: d.dailyBudget || 0
+        })),
+        attractions: Array.isArray(rawPlan.attractions) ? rawPlan.attractions : [],
+        foodSuggestions: Array.isArray(rawPlan.foodSuggestions) ? rawPlan.foodSuggestions : [],
+        costBreakdown: Array.isArray(rawPlan.costBreakdown) ? rawPlan.costBreakdown : [],
+        transportationInfo: rawPlan.transportationInfo || "",
+        accommodationInfo: rawPlan.accommodationInfo || "",
+        travelTips: Array.isArray(rawPlan.travelTips) ? rawPlan.travelTips : [],
+        notes: rawPlan.notes || "",
+        diaryEntries: Array.isArray(rawPlan.diaryEntries) ? rawPlan.diaryEntries : [],
+        packingChecklist: (Array.isArray(rawPlan.packingChecklist) && rawPlan.packingChecklist.length)
+            ? rawPlan.packingChecklist
+            : getMatchingPackingChecklist(destination)
+    };
+    if (!normalized.planHash) {
+        normalized.planHash = computePlanHash(normalized);
+    }
+    return normalized;
+}
+
+async function downloadPlanAsPDF(planObj) {
+    if (!planObj || (!planObj.destination && !(planObj.dayPlans || []).length)) {
+        showToast("Please generate or select a travel plan before downloading PDF.");
+        return;
+    }
+
+    const payload = normalizePlanObject(planObj);
+    showToast(`Generating PDF for ${payload.destination || "your trip"}...`);
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/export-pdf`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            let errMsg = `PDF export failed (HTTP ${response.status}).`;
+            try {
+                const errJson = await response.json();
+                if (errJson.error) errMsg = errJson.error;
+            } catch (_) {
+                // Keep default message
+            }
+            throw new Error(errMsg);
+        }
+
+        const blob = await response.blob();
+        if (!blob || blob.size < 200) {
+            throw new Error("Generated PDF was empty.");
+        }
+
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="?([^"]+)"?/i);
+        const safeDest = (payload.destination || "Trip").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "Trip";
+        const filename = match ? match[1] : `WanderWise_${safeDest}_${payload.days}_Day_Trip.pdf`;
+
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+        showToast(`Downloaded ${filename}`);
+    } catch (err) {
+        const msg = err.message && err.message.includes("Failed to fetch")
+            ? `Cannot connect to Flask backend at ${API_BASE_URL} for PDF export.`
+            : err.message;
+        showToast(msg || "Unable to export PDF right now.");
+    }
+}
+
+function downloadCurrentTripPDF() {
+    if (!window.currentTrip) {
+        showToast("Generate a trip first to download its PDF.");
+        return;
+    }
+    downloadPlanAsPDF(window.currentTrip);
+}
+
+// =====================================================
+// PREVIEW PLAN MODAL
+// =====================================================
+
+const planPreviewModal = document.getElementById("planPreviewModal");
+const previewModalTitle = document.getElementById("previewModalTitle");
+const previewModalSubtitle = document.getElementById("previewModalSubtitle");
+const planPreviewBody = document.getElementById("planPreviewBody");
+const previewModalActions = document.getElementById("previewModalActions");
+const closePreviewModalBtn = document.getElementById("closePreviewModalBtn");
+let activePreviewPlan = null;
+
+function openPlanPreviewModal(planObj, { showSaveButton = true } = {}) {
+    if (!planPreviewModal || !planObj) return;
+    const plan = normalizePlanObject(planObj);
+    activePreviewPlan = plan;
+
+    if (previewModalTitle) previewModalTitle.textContent = plan.title;
+    if (previewModalSubtitle) {
+        const route = plan.origin ? `${plan.origin} → ${plan.destination}` : plan.destination;
+        previewModalSubtitle.textContent = `${route} • ${plan.days} Day(s) • ${plan.travelers} Traveller(s) • ${plan.dates} • Source: ${plan.source}`;
+    }
+
+    const daysHTML = (plan.dayPlans || []).map(dp => `
+        <div class="preview-day-card">
+            <h4>Day ${dp.day}${dp.title ? `: ${safeHTML(dp.title)}` : ""} ${dp.dailyBudget ? `• ~₹${Number(dp.dailyBudget).toLocaleString("en-IN")}/day` : ""}</h4>
+            ${dp.morning ? `<p>🌅 <strong>Morning:</strong> ${safeHTML(dp.morning)}</p>` : ""}
+            ${dp.afternoon ? `<p>🍽 <strong>Afternoon:</strong> ${safeHTML(dp.afternoon)}</p>` : ""}
+            ${dp.evening ? `<p>🌆 <strong>Evening:</strong> ${safeHTML(dp.evening)}</p>` : ""}
+            ${(!dp.morning && !dp.afternoon && !dp.evening && dp.summary) ? `<p>${safeHTML(dp.summary)}</p>` : ""}
+        </div>
+    `).join("");
+
+    const costHTML = (plan.costBreakdown && plan.costBreakdown.length)
+        ? `
+            <div class="preview-day-card">
+                <h4>💰 Approximate Cost Breakdown (INR)</h4>
+                ${plan.costBreakdown.map(c => `<p>• ${safeHTML(c.label)}: ~₹${Number(c.amount || 0).toLocaleString("en-IN")}</p>`).join("")}
+                ${plan.estimatedTotal ? `<p style="margin-top:6px;"><strong>Total Estimated: ~₹${Number(plan.estimatedTotal).toLocaleString("en-IN")}</strong></p>` : ""}
+            </div>
+        `
+        : "";
+
+    const extrasHTML = `
+        ${(plan.attractions && plan.attractions.length) ? `<div class="preview-day-card"><h4>📍 Highlighted Attractions</h4><p>${plan.attractions.map(safeHTML).join(", ")}</p></div>` : ""}
+        ${(plan.foodSuggestions && plan.foodSuggestions.length) ? `<div class="preview-day-card"><h4>🍽 Food Suggestions</h4><p>${plan.foodSuggestions.map(safeHTML).join(", ")}</p></div>` : ""}
+        ${(plan.transportationInfo || plan.accommodationInfo) ? `
+            <div class="preview-day-card">
+                <h4>🚆 Transport &amp; Accommodation</h4>
+                ${plan.transportationInfo ? `<p>${safeHTML(plan.transportationInfo)}</p>` : ""}
+                ${plan.accommodationInfo ? `<p>${safeHTML(plan.accommodationInfo)}</p>` : ""}
+            </div>
+        ` : ""}
+        ${(plan.travelTips && plan.travelTips.length) ? `
+            <div class="preview-day-card">
+                <h4>💡 Travel Tips</h4>
+                ${plan.travelTips.map(t => `<p>• ${safeHTML(t)}</p>`).join("")}
+            </div>
+        ` : ""}
+        ${plan.notes ? `<div class="preview-day-card"><h4>📝 Personal Notes</h4><p>${safeHTML(plan.notes)}</p></div>` : ""}
+        ${(plan.packingChecklist && plan.packingChecklist.length) ? `
+            <div class="preview-day-card">
+                <h4>🎒 Attached Packing Checklist (${plan.destination})</h4>
+                ${plan.packingChecklist.map(cat => `<p><strong>${safeHTML(cat.name || cat.category)}:</strong> ${(cat.items || []).map(i => safeHTML(typeof i === "string" ? i : i.text)).join(", ")}</p>`).join("")}
+            </div>
+        ` : ""}
+        <div class="disclaimer-box" style="margin-top:4px;">
+            ℹ️ <strong>Offline vs Online Note:</strong> Downloaded PDFs and saved trips work 100% offline. Live weather, interactive maps, and booking links require internet access.
+        </div>
+    `;
+
+    if (planPreviewBody) {
+        planPreviewBody.innerHTML = `${daysHTML}${costHTML}${extrasHTML}`;
+    }
+
+    if (previewModalActions) {
+        const saveBtn = showSaveButton
+            ? `<button type="button" class="btn-small btn-secondary" onclick="openSaveTripModal(activePreviewPlan)">Save to My Trips 💾</button>`
+            : "";
+        previewModalActions.innerHTML = `
+            <button type="button" class="btn-small" onclick="downloadPlanAsPDF(activePreviewPlan)">Download PDF 📄</button>
+            ${saveBtn}
+            <button type="button" class="btn-small btn-secondary-action" onclick="closePlanPreviewModal()">Close</button>
+        `;
+    }
+
+    planPreviewModal.classList.remove("hidden");
+}
+
+function closePlanPreviewModal() {
+    if (planPreviewModal) planPreviewModal.classList.add("hidden");
+}
+
+if (closePreviewModalBtn) {
+    closePreviewModalBtn.addEventListener("click", closePlanPreviewModal);
+}
+
+// =====================================================
+// UNIFIED STORAGE SERVICE (LOCALSTORAGE + DB-READY)
 // =====================================================
 
 /**
@@ -1175,16 +1815,23 @@ const TripStorageService = {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(trips));
     },
 
+    findByHash(planHash) {
+        if (!planHash) return null;
+        return this.getAll().find(t => t.planHash === planHash) || null;
+    },
+
     create(tripData) {
         const trips = this.getAll();
+        const nowIso = new Date().toISOString();
+        const normalized = normalizePlanObject(tripData);
         const record = {
-            id: "trip_" + Date.now(),
-            createdAt: new Date().toISOString(),
-            rating: 0,
-            notes: "",
-            diaryEntries: [],
-            itineraryItems: [],
-            ...tripData
+            ...normalized,
+            id: "trip_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            rating: Number(tripData.rating || 0),
+            notes: tripData.notes || "",
+            diaryEntries: Array.isArray(tripData.diaryEntries) ? tripData.diaryEntries : []
         };
         trips.unshift(record);
         this._saveAll(trips);
@@ -1195,7 +1842,11 @@ const TripStorageService = {
         const trips = this.getAll();
         const idx = trips.findIndex(t => t.id === tripId);
         if (idx === -1) return null;
-        trips[idx] = { ...trips[idx], ...patch };
+        trips[idx] = {
+            ...trips[idx],
+            ...patch,
+            updatedAt: new Date().toISOString()
+        };
         this._saveAll(trips);
         return trips[idx];
     },
@@ -1216,20 +1867,71 @@ const TripStorageService = {
             title,
             text
         });
+        trip.updatedAt = new Date().toISOString();
         this._saveAll(trips);
         return trip;
     }
 };
 
 let pendingDeleteTripId = null;
+let pendingSavePlan = null;
+
+function formatSavedDate(isoString) {
+    if (!isoString) return "Recently";
+    try {
+        return new Date(isoString).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    } catch (_) {
+        return "Recently";
+    }
+}
+
+function getFilteredSortedSavedTrips() {
+    const searchEl = document.getElementById("savedSearchInput");
+    const sortEl = document.getElementById("savedSortSelect");
+    const query = (searchEl ? searchEl.value : "").trim().toLowerCase();
+    const sortMode = sortEl ? sortEl.value : "newest";
+
+    let trips = TripStorageService.getAll();
+    if (query) {
+        trips = trips.filter(t =>
+            (t.destination || "").toLowerCase().includes(query) ||
+            (t.title || "").toLowerCase().includes(query) ||
+            (t.origin || "").toLowerCase().includes(query)
+        );
+    }
+
+    if (sortMode === "oldest") {
+        trips.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+    } else if (sortMode === "dest_az") {
+        trips.sort((a, b) => (a.destination || "").localeCompare(b.destination || ""));
+    } else {
+        trips.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+    return trips;
+}
 
 function renderSavedTrips() {
     const container = document.getElementById("savedTripsList");
+    const badge = document.getElementById("savedCountBadge");
     if (!container) return;
 
-    const trips = TripStorageService.getAll();
+    const allTrips = TripStorageService.getAll();
+    if (badge) {
+        badge.textContent = `${allTrips.length} Saved Trip${allTrips.length === 1 ? "" : "s"}`;
+    }
+
+    if (!allTrips.length) {
+        container.innerHTML = `<p class="empty-state">You haven't saved any trips yet. Generate a travel plan and save it here!</p>`;
+        return;
+    }
+
+    const trips = getFilteredSortedSavedTrips();
     if (!trips.length) {
-        container.innerHTML = `<p class="empty-state">No saved trips yet. Generate a trip in the Trip Planner and click "Save This Trip", or add one manually above!</p>`;
+        container.innerHTML = `<p class="empty-state">No saved trips match your search.</p>`;
         return;
     }
 
@@ -1240,8 +1942,12 @@ function renderSavedTrips() {
                     aria-label="Rate ${num} stars">★</button>
         `).join("");
 
-        const itineraryHTML = (trip.itineraryItems && trip.itineraryItems.length)
-            ? trip.itineraryItems.map(item => `<div><strong>Day ${item.day}:</strong> ${safeHTML(item.summary)}</div>`).join("")
+        const dayList = (trip.dayPlans && trip.dayPlans.length)
+            ? trip.dayPlans
+            : (trip.itineraryItems || []);
+
+        const itineraryHTML = dayList.length
+            ? dayList.map(item => `<div><strong>Day ${item.day}:</strong> ${safeHTML(item.summary || item.morning || item.title || "")}</div>`).join("")
             : `<div>${safeHTML(trip.days || 1)}-day plan for ${safeHTML(trip.destination)}</div>`;
 
         const diaryHTML = (trip.diaryEntries && trip.diaryEntries.length)
@@ -1258,13 +1964,17 @@ function renderSavedTrips() {
                 <button type="button" class="btn-small btn-danger" onclick="confirmDeleteTrip('${safeHTML(trip.id)}')">Confirm Delete</button>
                 <button type="button" class="btn-small btn-secondary-action" onclick="cancelDeleteTrip()">Cancel</button>
               `
-            : `<button type="button" class="btn-small btn-danger" onclick="requestDeleteTrip('${safeHTML(trip.id)}')">Delete Trip</button>`;
+            : `<button type="button" class="btn-small btn-danger" onclick="requestDeleteTrip('${safeHTML(trip.id)}')">Delete Plan</button>`;
+
+        const sourceLabel = trip.source || "Trip Planner";
+        const budgetDisplay = Number(trip.estimatedTotal || trip.budget || 0).toLocaleString("en-IN");
 
         return `
             <article class="saved-trip-card">
                 <div class="saved-trip-header">
                     <div>
-                        <h3>${safeHTML(trip.title)}</h3>
+                        <span class="source-badge">${safeHTML(sourceLabel)}</span>
+                        <h3 style="margin-top:6px;">${safeHTML(trip.title)}</h3>
                         <p style="font-size:13.5px; color:var(--text-muted);">
                             📍 ${trip.origin ? safeHTML(trip.origin) + " → " : ""}${safeHTML(trip.destination)}
                         </p>
@@ -1273,15 +1983,27 @@ function renderSavedTrips() {
                 </div>
 
                 <div class="dest-metrics">
-                    <span>📅 ${safeHTML(trip.dates || "Flexible dates")}</span>
-                    <span>💰 ₹${Number(trip.budget || 0).toLocaleString("en-IN")}</span>
-                    <span>🕒 ${trip.days || 1} days</span>
+                    <span>📅 ${safeHTML(trip.dates || "Flexible Dates")}</span>
+                    <span>🕒 ${trip.days || 1} day(s)</span>
+                    <span>👥 ${trip.travelers || 1} traveller(s)</span>
+                    <span>💰 ₹${budgetDisplay}</span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted);">
+                    Saved: ${formatSavedDate(trip.createdAt)}${trip.updatedAt && trip.updatedAt !== trip.createdAt ? ` • Updated: ${formatSavedDate(trip.updatedAt)}` : ""}
                 </div>
 
                 <div class="itinerary-preview-box">${itineraryHTML}</div>
 
+                <div class="inline-actions" style="margin-top:4px;">
+                    <button type="button" class="btn-small" onclick="viewSavedTrip('${safeHTML(trip.id)}')">View Full Plan 👁</button>
+                    <button type="button" class="btn-small btn-secondary" onclick="downloadSavedTripPDF('${safeHTML(trip.id)}')">Download PDF 📄</button>
+                    <button type="button" class="btn-small btn-secondary" onclick="checkSavedTripTransport('${safeHTML(trip.id)}')">Check Transport 🚆</button>
+                    <button type="button" class="btn-small btn-secondary-action" onclick="openEditTripModal('${safeHTML(trip.id)}')">Edit Plan ✏️</button>
+                    ${deleteControls}
+                </div>
+
                 <div>
-                    <label for="notes_${safeHTML(trip.id)}" style="margin-top:0;">Personal Notes</label>
+                    <label for="notes_${safeHTML(trip.id)}" style="margin-top:6px;">Personal Notes</label>
                     <textarea id="notes_${safeHTML(trip.id)}" rows="2" placeholder="Add trip notes...">${safeHTML(trip.notes || "")}</textarea>
                     <div class="inline-actions" style="margin-top:8px;">
                         <button type="button" class="btn-small" onclick="saveTripNotes('${safeHTML(trip.id)}')">Save Notes</button>
@@ -1289,7 +2011,6 @@ function renderSavedTrips() {
                                 onclick="useDestinationInPlanner('${safeHTML(trip.destination)}', ${Number(trip.budget || 15000)}, ${Number(trip.days || 4)})">
                             Open in Planner
                         </button>
-                        ${deleteControls}
                     </div>
                 </div>
 
@@ -1307,6 +2028,21 @@ function renderSavedTrips() {
     }).join("")}</div>`;
 }
 
+function viewSavedTrip(tripId) {
+    const trip = TripStorageService.getAll().find(t => t.id === tripId);
+    if (!trip) return;
+    openPlanPreviewModal(trip, { showSaveButton: false });
+}
+
+function downloadSavedTripPDF(tripId) {
+    const trip = TripStorageService.getAll().find(t => t.id === tripId);
+    if (!trip) {
+        showToast("Saved trip not found.");
+        return;
+    }
+    downloadPlanAsPDF(trip);
+}
+
 function setTripRating(tripId, rating) {
     TripStorageService.update(tripId, { rating });
     renderSavedTrips();
@@ -1317,6 +2053,7 @@ function saveTripNotes(tripId) {
     const textarea = document.getElementById(`notes_${tripId}`);
     if (!textarea) return;
     TripStorageService.update(tripId, { notes: textarea.value.trim() });
+    renderSavedTrips();
     showToast("Trip notes updated!");
 }
 
@@ -1349,16 +2086,127 @@ function confirmDeleteTrip(tripId) {
     showToast("Trip deleted.");
 }
 
-// Modal for saving generated trip
+// =====================================================
+// EDIT SAVED TRIP MODAL
+// =====================================================
+
+const editTripModal = document.getElementById("editTripModal");
+const editTripModalForm = document.getElementById("editTripModalForm");
+const closeEditModalBtn = document.getElementById("closeEditModalBtn");
+const cancelEditModalBtn = document.getElementById("cancelEditModalBtn");
+
+function openEditTripModal(tripId) {
+    const trip = TripStorageService.getAll().find(t => t.id === tripId);
+    if (!trip || !editTripModal) return;
+
+    document.getElementById("editTripId").value = trip.id;
+    document.getElementById("editTripTitle").value = trip.title || "";
+    document.getElementById("editTripOrigin").value = trip.origin || "";
+    document.getElementById("editTripDestination").value = trip.destination || "";
+    document.getElementById("editTripDates").value = trip.dates || "Flexible Dates";
+    document.getElementById("editTripDays").value = trip.days || 1;
+    document.getElementById("editTripTravelers").value = trip.travelers || 1;
+    document.getElementById("editTripBudget").value = trip.budget || 0;
+    document.getElementById("editTripNotes").value = trip.notes || "";
+
+    const daysContainer = document.getElementById("editTripDaysContainer");
+    const dayPlans = (trip.dayPlans && trip.dayPlans.length)
+        ? trip.dayPlans
+        : (trip.itineraryItems || []).map(i => ({ day: i.day, summary: i.summary }));
+    if (daysContainer) {
+        daysContainer.innerHTML = dayPlans.map((dp, idx) => `
+            <div style="margin-bottom:8px;">
+                <label for="editDaySummary_${idx}" style="margin-top:4px;">Day ${dp.day} Plan</label>
+                <input id="editDaySummary_${idx}" type="text" value="${safeHTML(dp.summary || dp.morning || "")}">
+            </div>
+        `).join("");
+    }
+
+    editTripModal.classList.remove("hidden");
+}
+
+function closeEditTripModal() {
+    if (editTripModal) editTripModal.classList.add("hidden");
+}
+
+if (closeEditModalBtn) closeEditModalBtn.addEventListener("click", closeEditTripModal);
+if (cancelEditModalBtn) cancelEditModalBtn.addEventListener("click", closeEditTripModal);
+
+if (editTripModalForm) {
+    editTripModalForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const tripId = document.getElementById("editTripId").value;
+        const existing = TripStorageService.getAll().find(t => t.id === tripId);
+        if (!existing) return;
+
+        const title = document.getElementById("editTripTitle").value.trim();
+        const origin = document.getElementById("editTripOrigin").value.trim();
+        const destination = document.getElementById("editTripDestination").value.trim();
+        const dates = document.getElementById("editTripDates").value.trim();
+        const days = Math.max(1, Number(document.getElementById("editTripDays").value || 1));
+        const travelers = Math.max(1, Number(document.getElementById("editTripTravelers").value || 1));
+        const budget = Math.max(0, Number(document.getElementById("editTripBudget").value || 0));
+        const notes = document.getElementById("editTripNotes").value.trim();
+
+        if (!title || !destination || !dates) {
+            showToast("Title, destination, and dates are required.");
+            return;
+        }
+
+        const existingDays = (existing.dayPlans && existing.dayPlans.length)
+            ? existing.dayPlans
+            : (existing.itineraryItems || []).map(i => ({ day: i.day, summary: i.summary }));
+
+        const updatedDayPlans = existingDays.map((dp, idx) => {
+            const inputEl = document.getElementById(`editDaySummary_${idx}`);
+            const newSummary = inputEl ? inputEl.value.trim() : (dp.summary || "");
+            return {
+                ...dp,
+                summary: newSummary,
+                morning: newSummary || dp.morning || ""
+            };
+        });
+
+        TripStorageService.update(tripId, {
+            title,
+            origin,
+            destination,
+            dates,
+            days,
+            travelers,
+            budget,
+            estimatedTotal: existing.estimatedTotal || budget,
+            notes,
+            dayPlans: updatedDayPlans,
+            itineraryItems: updatedDayPlans.map(d => ({ day: d.day, summary: d.summary, dailyBudget: d.dailyBudget || 0 }))
+        });
+
+        closeEditTripModal();
+        renderSavedTrips();
+        showToast("Saved trip updated!");
+    });
+}
+
+// =====================================================
+// SAVE TRIP MODAL (SHARED BY CHATBOT & TRIP PLANNER)
+// =====================================================
+
 const saveTripModal = document.getElementById("saveTripModal");
 const saveTripModalForm = document.getElementById("saveTripModalForm");
 const closeSaveModalBtn = document.getElementById("closeSaveModalBtn");
 
-function openSaveTripModal() {
-    if (!window.currentTrip || !saveTripModal) return;
-    document.getElementById("modalTripTitle").value = `${window.currentTrip.days}-Day ${window.currentTrip.destination} Trip`;
-    document.getElementById("modalTripDates").value = "Upcoming Trip";
-    document.getElementById("modalTripNotes").value = "";
+function openSaveTripModal(planOverride = null) {
+    const targetPlan = planOverride || window.currentTrip;
+    if (!targetPlan || !saveTripModal) {
+        showToast("Generate a trip first before saving.");
+        return;
+    }
+    pendingSavePlan = normalizePlanObject(targetPlan);
+    document.getElementById("modalTripTitle").value = pendingSavePlan.title || `${pendingSavePlan.days}-Day ${pendingSavePlan.destination} Trip`;
+    document.getElementById("modalTripDates").value = pendingSavePlan.dates || "Upcoming Trip";
+    const travInput = document.getElementById("modalTripTravelers");
+    if (travInput) travInput.value = pendingSavePlan.travelers || 1;
+    document.getElementById("modalTripNotes").value = pendingSavePlan.notes || "";
     saveTripModal.classList.remove("hidden");
 }
 
@@ -1371,27 +2219,49 @@ if (closeSaveModalBtn) {
 if (saveTripModalForm) {
     saveTripModalForm.addEventListener("submit", event => {
         event.preventDefault();
-        if (!window.currentTrip) return;
+        const basePlan = pendingSavePlan || window.currentTrip;
+        if (!basePlan) return;
+
         const title = document.getElementById("modalTripTitle").value.trim();
         const dates = document.getElementById("modalTripDates").value.trim();
+        const travelers = Math.max(1, Number(document.getElementById("modalTripTravelers")?.value || basePlan.travelers || 1));
         const notes = document.getElementById("modalTripNotes").value.trim();
         if (!title || !dates) return;
 
+        const planHash = computePlanHash(basePlan);
+        const duplicate = TripStorageService.findByHash(planHash);
+        if (duplicate) {
+            TripStorageService.update(duplicate.id, { title, dates, travelers, notes });
+            saveTripModal.classList.add("hidden");
+            renderSavedTrips();
+            showToast("This plan was already in My Trips — updated details without duplicating!");
+            return;
+        }
+
         TripStorageService.create({
+            ...basePlan,
             title,
             dates,
+            travelers,
             notes,
-            origin: window.currentTrip.origin,
-            destination: window.currentTrip.destination,
-            budget: window.currentTrip.budget,
-            days: window.currentTrip.days,
-            itineraryItems: window.currentTrip.itineraryItems
+            planHash
         });
 
         saveTripModal.classList.add("hidden");
+        pendingSavePlan = null;
         renderSavedTrips();
-        showToast("Trip saved to Saved Trips!");
+        showToast("Trip saved to My Travel History!");
     });
+}
+
+// Search & Sort listeners for My Travel History
+const savedSearchInput = document.getElementById("savedSearchInput");
+const savedSortSelect = document.getElementById("savedSortSelect");
+if (savedSearchInput) {
+    savedSearchInput.addEventListener("input", () => renderSavedTrips());
+}
+if (savedSortSelect) {
+    savedSortSelect.addEventListener("change", () => renderSavedTrips());
 }
 
 // Manual Trip Form
@@ -1427,11 +2297,20 @@ if (manualTripForm) {
             return;
         }
 
-        TripStorageService.create({ title, origin, destination, dates, budget, days, notes });
+        TripStorageService.create({
+            source: "Manual",
+            title,
+            origin,
+            destination,
+            dates,
+            budget,
+            days,
+            notes
+        });
         manualTripForm.reset();
         manualTripForm.classList.add("hidden");
         renderSavedTrips();
-        showToast("Trip added to your Saved Trips!");
+        showToast("Trip added to My Travel History!");
     });
 }
 
@@ -1446,16 +2325,353 @@ const nearbyFilterPills = document.getElementById("nearbyFilterPills");
 const nearbyStatus = document.getElementById("nearbyStatus");
 const nearbyResults = document.getElementById("nearbyResults");
 const nearbyMapEl = document.getElementById("nearbyMap");
+const nearbyValidationError = document.getElementById("nearbyValidationError");
+const nearbyRefreshBtn = document.getElementById("nearbyRefreshBtn");
+const nearbyClearBtn = document.getElementById("nearbyClearBtn");
+const nearbySearchBtn = document.getElementById("nearbySearchBtn");
+const nearbyRadiusSelect = document.getElementById("nearbyRadius");
+const nearbyCustomRadiusWrap = document.getElementById("nearbyCustomRadiusWrap");
+const nearbyCustomRadiusInput = document.getElementById("nearbyCustomRadiusKm");
+const nearbyCategorySelect = document.getElementById("nearbyCategory");
+const nearbyQueryInput = document.getElementById("nearbyQuery");
+const clearKeywordBtn = document.getElementById("clearKeywordBtn");
 
-async function searchNearbyPlaces() {
+const NEARBY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const NEARBY_PAGE_SIZE = 12;
+const nearbyClientCache = new Map();
+let activeNearbyController = null;
+let isNearbySearching = false;
+let activeNearbySignature = "";
+let nearbyMarkersByIndex = [];
+let currentNearbyPlaces = [];
+let lastNearbyResponse = null;
+let lastNearbyResponseKey = "";
+let lastNearbyFromCache = false;
+let currentNearbyPage = 1;
+
+function normalizeSearchText(value) {
+    return String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function matchesNearbyKeyword(place, normalizedQuery) {
+    if (!normalizedQuery) return true;
+    const haystack = [place.name, place.category, place.address, place.description]
+        .map(normalizeSearchText)
+        .join(" ");
+    if (haystack.includes(normalizedQuery)) return true;
+    const tokens = normalizedQuery.split(" ").filter(Boolean);
+    return tokens.every(tok => haystack.includes(tok));
+}
+
+function getSelectedNearbyRadius() {
+    if (!nearbyRadiusSelect) {
+        return { meters: 5000, labelKm: 5, error: null };
+    }
+    if (nearbyRadiusSelect.value === "custom") {
+        const raw = nearbyCustomRadiusInput ? nearbyCustomRadiusInput.value.trim() : "";
+        const km = Number(raw);
+        if (!raw || !Number.isFinite(km) || km < 1 || km > 50) {
+            return {
+                meters: null,
+                labelKm: null,
+                error: "Please enter a custom search radius between 1 and 50 km."
+            };
+        }
+        return { meters: Math.round(km * 1000), labelKm: Number(km.toFixed(1)), error: null };
+    }
+    const meters = Number(nearbyRadiusSelect.value) || 5000;
+    return { meters, labelKm: meters / 1000, error: null };
+}
+
+function syncCustomRadiusVisibility() {
+    if (!nearbyRadiusSelect || !nearbyCustomRadiusWrap) return;
+    const isCustom = nearbyRadiusSelect.value === "custom";
+    nearbyCustomRadiusWrap.classList.toggle("hidden", !isCustom);
+}
+
+function syncClearKeywordButton() {
+    if (!clearKeywordBtn || !nearbyQueryInput) return;
+    const hasQuery = Boolean(nearbyQueryInput.value.trim());
+    clearKeywordBtn.classList.toggle("hidden", !hasQuery);
+}
+
+function showNearbyValidationError(message) {
+    if (nearbyValidationError) {
+        nearbyValidationError.textContent = message;
+        nearbyValidationError.classList.remove("hidden");
+    }
+    showToast(message);
+}
+
+function clearNearbyValidationError() {
+    if (nearbyValidationError) {
+        nearbyValidationError.textContent = "";
+        nearbyValidationError.classList.add("hidden");
+    }
+}
+
+function highlightNearbyCard(index, { scrollCard = false, focusMap = false } = {}) {
+    document.querySelectorAll(".nearby-card").forEach(card => {
+        card.classList.toggle("active-place", Number(card.dataset.placeIndex) === index);
+    });
+    if (scrollCard) {
+        const card = document.querySelector(`.nearby-card[data-place-index="${index}"]`);
+        if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+    }
+    if (focusMap && window.nearbyMap && nearbyMarkersByIndex[index]) {
+        const marker = nearbyMarkersByIndex[index];
+        const latLng = marker.getLatLng();
+        window.nearbyMap.setView(latLng, Math.max(window.nearbyMap.getZoom(), 15), { animate: true });
+        marker.openPopup();
+    }
+}
+
+function renderNearbyMapWithPlaces(center, destinationName, filteredPlaces) {
+    nearbyMarkersByIndex = [];
+    if (typeof L === "undefined" || !nearbyMapEl) return;
+
+    nearbyMapEl.classList.remove("hidden");
+    if (window.nearbyMap) {
+        window.nearbyMap.remove();
+        window.nearbyMap = null;
+    }
+    window.nearbyMap = L.map("nearbyMap");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(window.nearbyMap);
+
+    const latLngs = [[center.lat, center.lon]];
+    L.circleMarker([center.lat, center.lon], {
+        radius: 9,
+        color: "#ffffff",
+        fillColor: "#ff5e7e",
+        fillOpacity: 0.95
+    }).addTo(window.nearbyMap).bindPopup(`<strong>Center: ${safeHTML(destinationName)}</strong>`);
+
+    filteredPlaces.forEach((place, idx) => {
+        latLngs.push([place.lat, place.lon]);
+        const addrLine = place.address ? `<br>${safeHTML(place.address)}` : "";
+        const marker = L.marker([place.lat, place.lon])
+            .addTo(window.nearbyMap)
+            .bindPopup(
+                `<strong>${safeHTML(place.name)}</strong><br>${safeHTML(place.category)} • ${place.distance_km} km${addrLine}<br><a href="${safeHTML(place.google_maps_url)}" target="_blank" rel="noopener">Directions →</a>`
+            );
+        marker.on("click", () => {
+            const targetPage = Math.floor(idx / NEARBY_PAGE_SIZE) + 1;
+            if (targetPage !== currentNearbyPage) {
+                currentNearbyPage = targetPage;
+                renderNearbyCardsOnly();
+            }
+            highlightNearbyCard(idx, { scrollCard: true, focusMap: false });
+        });
+        nearbyMarkersByIndex.push(marker);
+    });
+
+    if (latLngs.length > 1) {
+        window.nearbyMapBounds = L.latLngBounds(latLngs);
+        window.nearbyMap.fitBounds(window.nearbyMapBounds, { padding: [30, 30] });
+    } else {
+        window.nearbyMap.setView([center.lat, center.lon], 13);
+        window.nearbyMapBounds = null;
+    }
+    setTimeout(() => window.nearbyMap.invalidateSize(), 200);
+}
+
+function renderNearbyCardsOnly() {
+    if (!nearbyResults) return;
+    if (!currentNearbyPlaces.length) {
+        nearbyResults.innerHTML = "";
+        return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(currentNearbyPlaces.length / NEARBY_PAGE_SIZE));
+    if (currentNearbyPage > totalPages) currentNearbyPage = totalPages;
+    if (currentNearbyPage < 1) currentNearbyPage = 1;
+
+    const startIdx = (currentNearbyPage - 1) * NEARBY_PAGE_SIZE;
+    const pagePlaces = currentNearbyPlaces.slice(startIdx, startIdx + NEARBY_PAGE_SIZE);
+
+    const cardsHTML = pagePlaces.map((place, offset) => {
+        const globalIdx = startIdx + offset;
+        return `
+            <article class="nearby-card" data-place-index="${globalIdx}" onclick="onNearbyCardClick(event, ${globalIdx})">
+                <div class="saved-trip-header">
+                    <h3>${safeHTML(place.name)}</h3>
+                    <span class="tag-pill">${safeHTML(place.category)}</span>
+                </div>
+                <div class="nearby-card-meta">📏 ~${place.distance_km} km from center</div>
+                ${place.address ? `<div class="nearby-card-meta">📍 ${safeHTML(place.address)}</div>` : ""}
+                ${place.description ? `<p class="nearby-card-desc">${safeHTML(place.description)}</p>` : ""}
+                ${place.website ? `<div class="nearby-card-meta"><a href="${safeHTML(place.website)}" target="_blank" rel="noopener">Learn more ↗</a></div>` : ""}
+                <a class="btn btn-small" style="margin-top:auto;" href="${safeHTML(place.google_maps_url)}" target="_blank" rel="noopener">
+                    Directions in Google Maps 🧭
+                </a>
+            </article>
+        `;
+    }).join("");
+
+    const paginationHTML = totalPages > 1
+        ? `
+            <div class="pagination-row">
+                <button type="button" class="btn-small btn-secondary" ${currentNearbyPage <= 1 ? "disabled" : ""}
+                        onclick="changeNearbyPage(${currentNearbyPage - 1})">← Previous</button>
+                <span class="info-pill">Page ${currentNearbyPage} of ${totalPages} (${currentNearbyPlaces.length} places)</span>
+                <button type="button" class="btn-small btn-secondary" ${currentNearbyPage >= totalPages ? "disabled" : ""}
+                        onclick="changeNearbyPage(${currentNearbyPage + 1})">Next →</button>
+            </div>
+        `
+        : "";
+
+    nearbyResults.innerHTML = `<div class="nearby-grid">${cardsHTML}</div>${paginationHTML}`;
+}
+
+function changeNearbyPage(nextPage) {
+    currentNearbyPage = nextPage;
+    renderNearbyCardsOnly();
+    if (nearbyResults) {
+        nearbyResults.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+function renderNearbyPlacesView(data, searchQuery = "", fromClientCache = false) {
+    const allPlaces = data.places || [];
+    const normalizedQuery = normalizeSearchText(searchQuery);
+    const filteredPlaces = normalizedQuery
+        ? allPlaces.filter(place => matchesNearbyKeyword(place, normalizedQuery))
+        : allPlaces;
+
+    currentNearbyPlaces = filteredPlaces;
+    syncClearKeywordButton();
+
+    const radiusKm = data.radius_km ?? ((data.radius || 5000) / 1000);
+
+    if (!filteredPlaces.length) {
+        renderNearbyMapWithPlaces(data.center, data.destination, []);
+        if (normalizedQuery) {
+            nearbyStatus.innerHTML = `
+                <div class="empty-state">
+                    <p><strong>No matching places found</strong> for "${safeHTML(searchQuery.trim())}" among ${allPlaces.length} attractions near ${safeHTML(data.destination)} (within ${radiusKm} km).</p>
+                    <div class="inline-actions" style="justify-content:center; margin-top:12px;">
+                        <button type="button" class="btn-small" onclick="clearKeywordFilter()">Clear Keyword Filter ✕</button>
+                    </div>
+                </div>
+            `;
+        } else {
+            nearbyStatus.innerHTML = `<p class="empty-state">No major attractions found in this area near "${safeHTML(data.destination)}" within ${radiusKm} km. Try expanding the search radius (10–20 km) or selecting "All Attractions".</p>`;
+        }
+        nearbyResults.innerHTML = "";
+        return;
+    }
+
+    const majorPlaces = filteredPlaces.filter(p => p.is_major);
+    const otherPlaces = filteredPlaces.filter(p => !p.is_major);
+    const cacheLabel = (fromClientCache || data.cached) ? " • Loaded from cache" : "";
+    const filterSummary = normalizedQuery
+        ? `Showing ${filteredPlaces.length} matching attraction${filteredPlaces.length === 1 ? "" : "s"} (filtered from ${allPlaces.length} within ${radiusKm} km${cacheLabel})`
+        : `Found ${filteredPlaces.length} attraction${filteredPlaces.length === 1 ? "" : "s"} near ${safeHTML(data.destination)} (within ${radiusKm} km${cacheLabel})`;
+
+    const noMajorNotice = (majorPlaces.length === 0 && otherPlaces.length > 0 && !normalizedQuery)
+        ? `<div class="disclaimer-box" style="margin-top:8px; margin-bottom:10px; text-align:center;">ℹ️ No major attractions found in this area within ${radiusKm} km. Showing other verified nearby attractions below—try 10–20 km for city-wide landmarks.</div>`
+        : "";
+    const fallbackBanner = data.fallback_notice
+        ? `<div class="disclaimer-box" style="margin-top:8px; margin-bottom:10px; text-align:center;">ℹ️ ${safeHTML(data.fallback_notice)}</div>`
+        : "";
+    const largeSearchBanner = data.large_search_note
+        ? `<div class="disclaimer-box" style="margin-top:8px; margin-bottom:10px; text-align:center;">🔎 ${safeHTML(data.large_search_note)}</div>`
+        : "";
+
+    nearbyStatus.innerHTML = `
+        <p style="text-align:center; color:var(--accent); font-weight:600;">
+            ${filterSummary}
+        </p>
+        ${noMajorNotice}
+        ${fallbackBanner}
+        ${largeSearchBanner}
+        <p style="text-align:center; font-size:12.5px; color:var(--text-muted);">
+            ${safeHTML(data.attribution)}
+        </p>
+    `;
+
+    renderNearbyMapWithPlaces(data.center, data.destination, filteredPlaces);
+    renderNearbyCardsOnly();
+}
+
+function clearKeywordFilter() {
+    if (nearbyQueryInput) nearbyQueryInput.value = "";
+    syncClearKeywordButton();
+    currentNearbyPage = 1;
+    if (lastNearbyResponse) {
+        renderNearbyPlacesView(lastNearbyResponse, "", lastNearbyFromCache);
+    }
+}
+
+function applyKeywordFilterLocally() {
+    syncClearKeywordButton();
+    const dest = document.getElementById("nearbyDestination")?.value.trim() || "";
+    const cat = nearbyCategorySelect ? nearbyCategorySelect.value : "all_attractions";
+    const radiusInfo = getSelectedNearbyRadius();
+    const expectedKey = radiusInfo.meters ? `${dest.toLowerCase()}::${cat}::${radiusInfo.meters}` : "";
+
+    if (lastNearbyResponse && lastNearbyResponseKey === expectedKey) {
+        currentNearbyPage = 1;
+        renderNearbyPlacesView(lastNearbyResponse, nearbyQueryInput ? nearbyQueryInput.value : "", lastNearbyFromCache);
+        return true;
+    }
+    return false;
+}
+
+function onNearbyCardClick(event, index) {
+    if (event.target.closest("a")) return;
+    highlightNearbyCard(index, { scrollCard: false, focusMap: true });
+}
+
+function clearNearbySearch() {
+    if (activeNearbyController) {
+        activeNearbyController.abort("cleared");
+        activeNearbyController = null;
+    }
+    isNearbySearching = false;
+    activeNearbySignature = "";
+    lastNearbyResponse = null;
+    lastNearbyResponseKey = "";
+    currentNearbyPlaces = [];
+    currentNearbyPage = 1;
+
     const destInput = document.getElementById("nearbyDestination");
-    const catSelect = document.getElementById("nearbyCategory");
-    const queryInput = document.getElementById("nearbyQuery");
-    if (!destInput || !catSelect) return;
+    if (destInput) destInput.value = "";
+    if (nearbyQueryInput) nearbyQueryInput.value = "";
+    if (nearbyCategorySelect) nearbyCategorySelect.value = "all_attractions";
+    if (nearbyRadiusSelect) nearbyRadiusSelect.value = "5000";
+    if (nearbyCustomRadiusInput) nearbyCustomRadiusInput.value = "";
+    syncCustomRadiusVisibility();
+    syncClearKeywordButton();
+
+    if (nearbyFilterPills) {
+        nearbyFilterPills.querySelectorAll(".chip-btn").forEach(btn => {
+            btn.classList.toggle("active-chip", btn.dataset.category === "all_attractions");
+        });
+    }
+    clearNearbyValidationError();
+    if (nearbyMapEl) nearbyMapEl.classList.add("hidden");
+    if (window.nearbyMap) {
+        window.nearbyMap.remove();
+        window.nearbyMap = null;
+    }
+    nearbyResults.innerHTML = "";
+    nearbyStatus.innerHTML = `<p class="empty-state">Enter a city above to discover top-ranked tourist attractions on the interactive map.</p>`;
+    if (destInput) destInput.focus();
+}
+
+async function searchNearbyPlaces({ forceRefresh = false } = {}) {
+    const destInput = document.getElementById("nearbyDestination");
+    if (!destInput || !nearbyCategorySelect) return;
 
     const destination = destInput.value.trim();
-    const category = catSelect.value;
-    const query = queryInput ? queryInput.value.trim() : "";
+    const category = nearbyCategorySelect.value;
+    const radiusInfo = getSelectedNearbyRadius();
+    const query = nearbyQueryInput ? nearbyQueryInput.value.trim() : "";
 
     if (nearbyFilterPills) {
         nearbyFilterPills.querySelectorAll(".chip-btn").forEach(btn => {
@@ -1464,94 +2680,217 @@ async function searchNearbyPlaces() {
     }
 
     if (!destination) {
-        showToast("Please enter a destination to search nearby places.");
+        showNearbyValidationError("Please enter a destination or city name before searching.");
+        destInput.focus();
+        return;
+    }
+    if (radiusInfo.error) {
+        showNearbyValidationError(radiusInfo.error);
+        if (nearbyCustomRadiusInput) nearbyCustomRadiusInput.focus();
+        return;
+    }
+    clearNearbyValidationError();
+
+    const radius = radiusInfo.meters;
+    const radiusKmLabel = radiusInfo.labelKm;
+    const cacheKey = `${destination.toLowerCase()}::${category}::${radius}`;
+    const signature = `${cacheKey}::${forceRefresh ? "refresh" : "normal"}`;
+
+    // Prevent duplicate simultaneous requests for the same parameters
+    if (isNearbySearching && signature === activeNearbySignature) {
         return;
     }
 
-    nearbyStatus.innerHTML = loaderHTML(`Searching OpenStreetMap places near ${destination}...`);
+    // Check frontend TTL cache unless Refresh was clicked
+    if (!forceRefresh) {
+        const cachedEntry = nearbyClientCache.get(cacheKey);
+        if (cachedEntry && (Date.now() - cachedEntry.timestamp) < NEARBY_CACHE_TTL_MS) {
+            lastNearbyResponse = cachedEntry.data;
+            lastNearbyResponseKey = cacheKey;
+            lastNearbyFromCache = true;
+            currentNearbyPage = 1;
+            renderNearbyPlacesView(cachedEntry.data, query, true);
+            return;
+        }
+    }
+
+    // Abort any older in-flight request for different parameters
+    if (activeNearbyController) {
+        activeNearbyController.abort("superseded");
+    }
+
+    const controller = new AbortController();
+    activeNearbyController = controller;
+    activeNearbySignature = signature;
+    isNearbySearching = true;
+    let timedOut = false;
+
+    const timeoutMs = radius > 5000 ? 40000 : 35000;
+    const timeoutId = setTimeout(() => {
+        timedOut = true;
+        controller.abort("timeout");
+    }, timeoutMs);
+
+    if (nearbySearchBtn) {
+        nearbySearchBtn.disabled = true;
+        nearbySearchBtn.textContent = "Searching...";
+    }
+    if (nearbyRefreshBtn) nearbyRefreshBtn.disabled = true;
+
+    const largeHint = radius >= 10000 ? " Large-radius searches may take a few extra seconds." : "";
+    nearbyStatus.innerHTML = loaderHTML(`Searching places near ${destination} (${radiusKmLabel} km radius)...${largeHint}`);
     nearbyResults.innerHTML = "";
 
     try {
-        const url = `/api/nearby?destination=${encodeURIComponent(destination)}&category=${encodeURIComponent(category)}&query=${encodeURIComponent(query)}`;
-        const data = await apiRequest(url);
+        const refreshParam = forceRefresh ? "&refresh=1" : "";
+        const url = `/api/nearby?destination=${encodeURIComponent(destination)}&category=${encodeURIComponent(category)}&radius=${radius}${refreshParam}`;
+        const data = await apiRequest(url, { signal: controller.signal });
 
-        if (!data.places || !data.places.length) {
-            nearbyStatus.innerHTML = `<p class="empty-state">No matching places were found in OpenStreetMap for "${safeHTML(destination)}". Try "All Categories" or clear your keyword filter.</p>`;
-            if (nearbyMapEl) nearbyMapEl.classList.add("hidden");
+        nearbyClientCache.set(cacheKey, { timestamp: Date.now(), data });
+        lastNearbyResponse = data;
+        lastNearbyResponseKey = cacheKey;
+        lastNearbyFromCache = false;
+        currentNearbyPage = 1;
+        renderNearbyPlacesView(data, query, false);
+    } catch (err) {
+        if (err && err.name === "AbortError" && !timedOut) {
             return;
         }
-
-        nearbyStatus.innerHTML = `
-            <p style="text-align:center; color:var(--accent); font-weight:600;">
-                Found ${data.count} places near ${safeHTML(data.destination)}
-            </p>
-            <p style="text-align:center; font-size:12.5px; color:var(--text-muted);">
-                ${safeHTML(data.attribution)}
-            </p>
-        `;
-
-        // Render interactive Leaflet map
         if (typeof L !== "undefined" && nearbyMapEl) {
-            nearbyMapEl.classList.remove("hidden");
-            if (window.nearbyMap) {
-                window.nearbyMap.remove();
-                window.nearbyMap = null;
+            try {
+                const center = await geocodePlace(destination);
+                nearbyMapEl.classList.remove("hidden");
+                if (window.nearbyMap) {
+                    window.nearbyMap.remove();
+                    window.nearbyMap = null;
+                }
+                window.nearbyMap = L.map("nearbyMap").setView([center.lat, center.lon], 13);
+                L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                }).addTo(window.nearbyMap);
+                L.circleMarker([center.lat, center.lon], {
+                    radius: 9,
+                    color: "#ffffff",
+                    fillColor: "#ff5e7e",
+                    fillOpacity: 0.95
+                }).addTo(window.nearbyMap).bindPopup(`<strong>${safeHTML(destination)}</strong>`).openPopup();
+                setTimeout(() => window.nearbyMap.invalidateSize(), 200);
+            } catch (_) {
+                if (nearbyMapEl) nearbyMapEl.classList.add("hidden");
             }
-            window.nearbyMap = L.map("nearbyMap");
-            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(window.nearbyMap);
-
-            const latLngs = [[data.center.lat, data.center.lon]];
-            L.circleMarker([data.center.lat, data.center.lon], {
-                radius: 9,
-                color: "#ffffff",
-                fillColor: "#ff5e7e",
-                fillOpacity: 0.95
-            }).addTo(window.nearbyMap).bindPopup(`<strong>Center: ${safeHTML(data.destination)}</strong>`);
-
-            data.places.forEach(place => {
-                latLngs.push([place.lat, place.lon]);
-                const addrLine = place.address ? `<br>${safeHTML(place.address)}` : "";
-                L.marker([place.lat, place.lon])
-                    .addTo(window.nearbyMap)
-                    .bindPopup(
-                        `<strong>${safeHTML(place.name)}</strong><br>${safeHTML(place.category)} • ${place.distance_km} km${addrLine}<br><a href="${safeHTML(place.google_maps_url)}" target="_blank" rel="noopener">Directions →</a>`
-                    );
-            });
-
-            window.nearbyMapBounds = L.latLngBounds(latLngs);
-            window.nearbyMap.fitBounds(window.nearbyMapBounds, { padding: [30, 30] });
-            setTimeout(() => window.nearbyMap.invalidateSize(), 200);
         }
-
-        const cardsHTML = data.places.map(place => `
-            <article class="nearby-card">
-                <div class="saved-trip-header">
-                    <h3>${safeHTML(place.name)}</h3>
-                    <span class="tag-pill">${safeHTML(place.category)}</span>
+        const friendlyMsg = timedOut
+            ? "Request timed out while waiting for OpenStreetMap servers. Try changing the radius or category and click Retry."
+            : (err.message || "Nearby places are temporarily unavailable. Please try again.");
+        nearbyStatus.innerHTML = `
+            <div class="budget-banner warning">
+                <div>⚠️ ${safeHTML(friendlyMsg)}</div>
+                <div class="inline-actions" style="margin-top:12px;">
+                    <button type="button" class="btn-small" onclick="searchNearbyPlaces({ forceRefresh: true })">Retry Search ↻</button>
                 </div>
-                <div class="nearby-card-meta">📏 ~${place.distance_km} km from center</div>
-                ${place.address ? `<div class="nearby-card-meta">📍 ${safeHTML(place.address)}</div>` : ""}
-                ${place.cuisine ? `<div class="nearby-card-meta">🍽 Cuisine: ${safeHTML(place.cuisine)}</div>` : ""}
-                ${place.website ? `<div class="nearby-card-meta"><a href="${safeHTML(place.website)}" target="_blank" rel="noopener">Official Website ↗</a></div>` : ""}
-                <a class="btn btn-small" style="margin-top:auto;" href="${safeHTML(place.google_maps_url)}" target="_blank" rel="noopener">
-                    Directions in Google Maps 🧭
-                </a>
-            </article>
-        `).join("");
-
-        nearbyResults.innerHTML = `<div class="nearby-grid">${cardsHTML}</div>`;
-    } catch (err) {
-        if (nearbyMapEl) nearbyMapEl.classList.add("hidden");
-        nearbyStatus.innerHTML = `<div class="budget-banner warning">${safeHTML(err.message)}</div>`;
+            </div>
+        `;
+    } finally {
+        clearTimeout(timeoutId);
+        if (activeNearbyController === controller) {
+            activeNearbyController = null;
+            isNearbySearching = false;
+            activeNearbySignature = "";
+            if (nearbySearchBtn) {
+                nearbySearchBtn.disabled = false;
+                nearbySearchBtn.textContent = "Explore Attractions 📍";
+            }
+            if (nearbyRefreshBtn) nearbyRefreshBtn.disabled = false;
+        }
     }
 }
 
 if (nearbyForm) {
     nearbyForm.addEventListener("submit", event => {
         event.preventDefault();
-        searchNearbyPlaces();
+        searchNearbyPlaces({ forceRefresh: false });
+    });
+    nearbyForm.addEventListener("input", event => {
+        if (event.target.id === "nearbyDestination" && event.target.value.trim()) {
+            clearNearbyValidationError();
+        }
+        if (event.target.id === "nearbyCustomRadiusKm") {
+            clearNearbyValidationError();
+        }
+    });
+}
+
+if (nearbyRadiusSelect) {
+    syncCustomRadiusVisibility();
+    nearbyRadiusSelect.addEventListener("change", () => {
+        syncCustomRadiusVisibility();
+        clearNearbyValidationError();
+        if (nearbyRadiusSelect.value === "custom") {
+            if (nearbyCustomRadiusInput) nearbyCustomRadiusInput.focus();
+            if (nearbyCustomRadiusInput && nearbyCustomRadiusInput.value.trim() && document.getElementById("nearbyDestination")?.value.trim()) {
+                searchNearbyPlaces({ forceRefresh: false });
+            }
+            return;
+        }
+        if (document.getElementById("nearbyDestination")?.value.trim()) {
+            searchNearbyPlaces({ forceRefresh: false });
+        }
+    });
+}
+
+if (nearbyCustomRadiusInput) {
+    nearbyCustomRadiusInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchNearbyPlaces({ forceRefresh: false });
+        }
+    });
+}
+
+if (nearbyCategorySelect) {
+    nearbyCategorySelect.addEventListener("change", () => {
+        const cat = nearbyCategorySelect.value;
+        if (nearbyFilterPills) {
+            nearbyFilterPills.querySelectorAll(".chip-btn").forEach(btn => {
+                btn.classList.toggle("active-chip", btn.dataset.category === cat);
+            });
+        }
+        if (document.getElementById("nearbyDestination")?.value.trim()) {
+            searchNearbyPlaces({ forceRefresh: false });
+        }
+    });
+}
+
+if (nearbyQueryInput) {
+    syncClearKeywordButton();
+    nearbyQueryInput.addEventListener("input", () => {
+        applyKeywordFilterLocally();
+    });
+    nearbyQueryInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            if (!applyKeywordFilterLocally() && document.getElementById("nearbyDestination")?.value.trim()) {
+                searchNearbyPlaces({ forceRefresh: false });
+            }
+        }
+    });
+}
+
+if (clearKeywordBtn) {
+    clearKeywordBtn.addEventListener("click", () => {
+        clearKeywordFilter();
+    });
+}
+
+if (nearbyRefreshBtn) {
+    nearbyRefreshBtn.addEventListener("click", () => {
+        searchNearbyPlaces({ forceRefresh: true });
+    });
+}
+
+if (nearbyClearBtn) {
+    nearbyClearBtn.addEventListener("click", () => {
+        clearNearbySearch();
     });
 }
 
@@ -1560,12 +2899,1006 @@ if (nearbyFilterPills) {
         const pill = event.target.closest(".chip-btn");
         if (!pill) return;
         const category = pill.dataset.category;
-        document.getElementById("nearbyCategory").value = category;
+        if (nearbyCategorySelect) nearbyCategorySelect.value = category;
         nearbyFilterPills.querySelectorAll(".chip-btn").forEach(btn => {
             btn.classList.toggle("active-chip", btn === pill);
         });
         if (document.getElementById("nearbyDestination").value.trim()) {
-            searchNearbyPlaces();
+            searchNearbyPlaces({ forceRefresh: false });
         }
     });
 }
+
+// =====================================================
+// LIVE TRANSPORT AVAILABILITY CHECKER (TRAIN, BUS, FLIGHT)
+// =====================================================
+
+const transportSearchForm = document.getElementById("transportSearchForm");
+const transportOriginInput = document.getElementById("transportOrigin");
+const transportDestinationInput = document.getElementById("transportDestination");
+const transportTripTypeSelect = document.getElementById("transportTripType");
+const transportDepartureInput = document.getElementById("transportDepartureDate");
+const transportReturnField = document.getElementById("transportReturnDateField");
+const transportReturnInput = document.getElementById("transportReturnDate");
+const transportPassengersInput = document.getElementById("transportPassengers");
+const transportPassengerTypeSelect = document.getElementById("transportPassengerType");
+const transportModeSelect = document.getElementById("transportMode");
+const transportSearchBtn = document.getElementById("transportSearchBtn");
+const transportSwapBtn = document.getElementById("transportSwapBtn");
+const transportResetBtn = document.getElementById("transportResetBtn");
+const transportFeedbackEl = document.getElementById("transportFeedback");
+const transportResultsEl = document.getElementById("transportResults");
+
+let isTransportSearching = false;
+const transportLastResponses = {
+    train: null,
+    bus: null,
+    flight: null
+};
+const transportFilters = {
+    train: { travelClass: "all", timeWindow: "all", sortBy: "departure" },
+    bus: { acFilter: "all", coachFilter: "all", sortBy: "fare_asc" },
+    flight: { stopsFilter: "all", airlineFilter: "all", sortBy: "fare_asc" }
+};
+
+function formatLocalYYYYMMDD(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function getTodayYYYYMMDD() {
+    return formatLocalYYYYMMDD(new Date());
+}
+
+function addDaysYYYYMMDD(dateStr, daysToAdd) {
+    const base = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(base.getTime())) return getTodayYYYYMMDD();
+    base.setDate(base.getDate() + daysToAdd);
+    return formatLocalYYYYMMDD(base);
+}
+
+function initTransportDateConstraints() {
+    const today = getTodayYYYYMMDD();
+    if (transportDepartureInput) {
+        transportDepartureInput.min = today;
+        if (!transportDepartureInput.value) {
+            transportDepartureInput.value = addDaysYYYYMMDD(today, 1);
+        }
+    }
+    if (transportReturnInput) {
+        transportReturnInput.min = transportDepartureInput?.value || today;
+    }
+    const plannerStart = document.getElementById("plannerStartDate");
+    if (plannerStart) {
+        plannerStart.min = today;
+    }
+}
+
+function syncTransportTripTypeUI() {
+    if (!transportTripTypeSelect || !transportReturnField || !transportReturnInput) return;
+    const isRoundTrip = transportTripTypeSelect.value === "round_trip";
+    transportReturnField.classList.toggle("hidden", !isRoundTrip);
+    transportReturnInput.required = isRoundTrip;
+    if (isRoundTrip && transportDepartureInput?.value) {
+        transportReturnInput.min = transportDepartureInput.value;
+        if (!transportReturnInput.value || transportReturnInput.value < transportDepartureInput.value) {
+            transportReturnInput.value = addDaysYYYYMMDD(transportDepartureInput.value, 3);
+        }
+    }
+}
+
+function showTransportFeedback(message, isError = true) {
+    if (!transportFeedbackEl) return;
+    transportFeedbackEl.textContent = message;
+    transportFeedbackEl.classList.remove("hidden");
+    transportFeedbackEl.style.color = isError ? "#ff9aa2" : "#7effb2";
+}
+
+function clearTransportFeedback() {
+    if (!transportFeedbackEl) return;
+    transportFeedbackEl.textContent = "";
+    transportFeedbackEl.classList.add("hidden");
+}
+
+function parseTimeMinutesForFilter(timeStr) {
+    const match = String(timeStr || "").match(/(\d{2}):(\d{2})/);
+    if (!match) return -1;
+    return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function matchesTimeWindow(timeStr, windowKey) {
+    if (windowKey === "all") return true;
+    const mins = parseTimeMinutesForFilter(timeStr);
+    if (mins < 0) return true;
+    const hour = Math.floor(mins / 60);
+    if (windowKey === "morning") return hour >= 5 && hour < 12;
+    if (windowKey === "afternoon") return hour >= 12 && hour < 17;
+    if (windowKey === "evening") return hour >= 17 && hour < 21;
+    if (windowKey === "night") return hour >= 21 || hour < 5;
+    return true;
+}
+
+function formatCheckedAtTimestamp(isoStr) {
+    if (!isoStr) return "Just now";
+    const parsed = new Date(isoStr);
+    if (Number.isNaN(parsed.getTime())) return isoStr;
+    return parsed.toLocaleString();
+}
+
+function getTransportStatusBadge(payload) {
+    const status = payload?.status || "provider_unavailable";
+    if (status === "live") {
+        return `<span class="status-badge status-badge-live">Live Availability</span>`;
+    }
+    if (status === "indicative") {
+        return `<span class="status-badge status-badge-indicative">Indicative Price</span>`;
+    }
+    if (status === "demo" || payload?.is_demo) {
+        return `<span class="status-badge status-badge-demo">DEMO DATA (Not Live)</span>`;
+    }
+    if (status === "no_results") {
+        return `<span class="status-badge status-badge-unavailable">No Services Found</span>`;
+    }
+    if (status === "provider_timeout" || status === "provider_error") {
+        return `<span class="status-badge status-badge-error">Provider Timeout / Error</span>`;
+    }
+    return `<span class="status-badge status-badge-unavailable">Provider Unavailable • External Booking</span>`;
+}
+
+function formatTransportFare(fare, currency = "INR") {
+    if (fare === null || fare === undefined || fare === "") return "Check portal";
+    const num = Number(fare);
+    if (Number.isNaN(num)) return safeHTML(String(fare));
+    const symbol = currency === "INR" ? "₹" : `${safeHTML(currency)} `;
+    return `${symbol}${num.toLocaleString("en-IN")}`;
+}
+
+function filterAndSortTrains(results) {
+    const f = transportFilters.train;
+    const filtered = results.filter(item => {
+        if (f.travelClass !== "all" && String(item.travel_class || "").toUpperCase() !== f.travelClass.toUpperCase()) {
+            return false;
+        }
+        if (!matchesTimeWindow(item.departure_time, f.timeWindow)) {
+            return false;
+        }
+        return true;
+    });
+    return filtered.slice().sort((a, b) => {
+        if (f.sortBy === "fare_asc") {
+            return (Number(a.fare) || 1e9) - (Number(b.fare) || 1e9);
+        }
+        if (f.sortBy === "duration_asc") {
+            return (Number(a.duration_minutes) || 1e9) - (Number(b.duration_minutes) || 1e9);
+        }
+        if (f.sortBy === "arrival") {
+            return String(a.arrival_time || "").localeCompare(String(b.arrival_time || ""));
+        }
+        return String(a.departure_time || "").localeCompare(String(b.departure_time || ""));
+    });
+}
+
+function filterAndSortBuses(results) {
+    const f = transportFilters.bus;
+    const filtered = results.filter(item => {
+        if (f.acFilter === "ac" && !item.is_ac) return false;
+        if (f.acFilter === "non_ac" && item.is_ac) return false;
+        if (f.coachFilter !== "all" && String(item.coach_category || "").toLowerCase() !== f.coachFilter) {
+            return false;
+        }
+        return true;
+    });
+    return filtered.slice().sort((a, b) => {
+        if (f.sortBy === "departure") {
+            return String(a.departure_time || "").localeCompare(String(b.departure_time || ""));
+        }
+        if (f.sortBy === "seats_desc") {
+            return (Number(b.available_seats) || 0) - (Number(a.available_seats) || 0);
+        }
+        return (Number(a.fare) || 1e9) - (Number(b.fare) || 1e9);
+    });
+}
+
+function filterAndSortFlights(results) {
+    const f = transportFilters.flight;
+    const filtered = results.filter(item => {
+        if (f.stopsFilter === "nonstop" && Number(item.stops) !== 0) return false;
+        if (f.stopsFilter === "connecting" && Number(item.stops) < 1) return false;
+        if (f.airlineFilter !== "all" && String(item.airline || "") !== f.airlineFilter) return false;
+        return true;
+    });
+    return filtered.slice().sort((a, b) => {
+        if (f.sortBy === "departure") {
+            return String(a.departure_time || "").localeCompare(String(b.departure_time || ""));
+        }
+        if (f.sortBy === "duration_asc") {
+            return (Number(a.duration_minutes) || 1e9) - (Number(b.duration_minutes) || 1e9);
+        }
+        return (Number(a.fare) || 1e9) - (Number(b.fare) || 1e9);
+    });
+}
+
+function renderTrainCardsHTML(items) {
+    if (!items.length) {
+        return `<p class="empty-state">No trains match the selected filters.</p>`;
+    }
+    return `<div class="transport-cards-grid">${items.map(t => `
+        <article class="transport-card">
+            <div class="transport-card-top">
+                <div>
+                    <div class="transport-card-title">${safeHTML(t.train_name)}</div>
+                    <div class="transport-card-sub">Train #${safeHTML(t.train_number || "N/A")} • ${safeHTML(t.direction || "Outbound")}</div>
+                </div>
+                <div class="transport-fare">${formatTransportFare(t.fare, t.currency)}</div>
+            </div>
+            <div class="transport-route-line">
+                <div><strong>${safeHTML(t.departure_time || "--")}</strong><br><small>${safeHTML(t.source_station)}</small></div>
+                <div class="transport-route-arrow">${safeHTML(t.duration || "")}<br>───🚆──→</div>
+                <div style="text-align:right;"><strong>${safeHTML(t.arrival_time || "--")}</strong><br><small>${safeHTML(t.destination_station)}</small></div>
+            </div>
+            <div class="transport-tags-row">
+                ${t.travel_class ? `<span class="transport-pill">Class: ${safeHTML(t.travel_class)}</span>` : ""}
+                ${t.availability_status ? `<span class="transport-pill">${safeHTML(t.availability_status)}</span>` : ""}
+                ${t.available_seats !== null && t.available_seats !== undefined ? `<span class="transport-pill">Seats: ${safeHTML(String(t.available_seats))}</span>` : ""}
+                ${t.is_demo ? `<span class="status-badge status-badge-demo">DEMO DATA</span>` : ""}
+            </div>
+            <a href="${safeHTML(t.booking_url || "https://www.irctc.co.in/nget/train-search")}" target="_blank" rel="noopener" class="place-link">
+                Check / Book on IRCTC →
+            </a>
+        </article>
+    `).join("")}</div>`;
+}
+
+function renderBusCardsHTML(items) {
+    if (!items.length) {
+        return `<p class="empty-state">No buses match the selected filters.</p>`;
+    }
+    return `<div class="transport-cards-grid">${items.map(b => `
+        <article class="transport-card">
+            <div class="transport-card-top">
+                <div>
+                    <div class="transport-card-title">${safeHTML(b.operator)}</div>
+                    <div class="transport-card-sub">${safeHTML(b.bus_type)} • ${safeHTML(b.direction || "Outbound")}</div>
+                </div>
+                <div class="transport-fare">${formatTransportFare(b.fare, b.currency)}</div>
+            </div>
+            <div class="transport-route-line">
+                <div><strong>${safeHTML(b.departure_time || "--")}</strong><br><small>${safeHTML(b.boarding_point)}</small></div>
+                <div class="transport-route-arrow">${safeHTML(b.duration || "")}<br>───🚌──→</div>
+                <div style="text-align:right;"><strong>${safeHTML(b.arrival_time || "--")}</strong><br><small>${safeHTML(b.dropping_point)}</small></div>
+            </div>
+            <div class="transport-tags-row">
+                <span class="transport-pill">${b.is_ac ? "AC" : "Non-AC"} • ${safeHTML(b.coach_category || "Standard")}</span>
+                ${b.available_seats !== null && b.available_seats !== undefined ? `<span class="transport-pill">Available Seats: ${safeHTML(String(b.available_seats))}</span>` : ""}
+                ${b.is_demo ? `<span class="status-badge status-badge-demo">DEMO DATA</span>` : ""}
+            </div>
+            ${b.cancellation_policy ? `<p class="place-meta">${safeHTML(b.cancellation_policy)}</p>` : ""}
+            <a href="${safeHTML(b.booking_url || "https://www.redbus.in/")}" target="_blank" rel="noopener" class="place-link">
+                View Seats / Book →
+            </a>
+        </article>
+    `).join("")}</div>`;
+}
+
+function renderFlightCardsHTML(items) {
+    if (!items.length) {
+        return `<p class="empty-state">No flights match the selected filters.</p>`;
+    }
+    return `<div class="transport-cards-grid">${items.map(fl => {
+        const stopsLabel = Number(fl.stops) === 0 ? "Non-Stop" : `${fl.stops} Stop${Number(fl.stops) > 1 ? "s" : ""}`;
+        const depShort = String(fl.departure_time || "").replace("T", " ").slice(0, 16);
+        const arrShort = String(fl.arrival_time || "").replace("T", " ").slice(0, 16);
+        return `
+            <article class="transport-card">
+                <div class="transport-card-top">
+                    <div>
+                        <div class="transport-card-title">${safeHTML(fl.airline)} (${safeHTML(fl.flight_number || "")})</div>
+                        <div class="transport-card-sub">${safeHTML(fl.direction || "One-Way")} • ${fl.price_confirmed ? "Confirmed Fare" : "Indicative Fare"}</div>
+                    </div>
+                    <div class="transport-fare">${formatTransportFare(fl.fare, fl.currency)}</div>
+                </div>
+                <div class="transport-route-line">
+                    <div><strong>${safeHTML(fl.departure_airport)}</strong><br><small>${safeHTML(depShort)}</small></div>
+                    <div class="transport-route-arrow">${safeHTML(fl.duration || "")}<br>${safeHTML(stopsLabel)}</div>
+                    <div style="text-align:right;"><strong>${safeHTML(fl.arrival_airport)}</strong><br><small>${safeHTML(arrShort)}</small></div>
+                </div>
+                ${fl.return_leg ? `<div class="transport-card-sub">Return leg: ${safeHTML(fl.return_leg.replace(/T/g, " "))}</div>` : ""}
+                <div class="transport-tags-row">
+                    <span class="transport-pill">${safeHTML(stopsLabel)}</span>
+                    ${fl.baggage ? `<span class="transport-pill">${safeHTML(fl.baggage)}</span>` : ""}
+                    ${fl.is_demo ? `<span class="status-badge status-badge-demo">DEMO DATA</span>` : ""}
+                </div>
+                <a href="${safeHTML(fl.booking_url || "https://www.google.com/travel/flights")}" target="_blank" rel="noopener" class="place-link">
+                    View Offer / Book →
+                </a>
+            </article>
+        `;
+    }).join("")}</div>`;
+}
+
+function renderSingleTransportModePanel(mode, payload) {
+    if (!payload) return "";
+    const titles = {
+        train: "🚆 Indian Railways (Trains)",
+        bus: "🚌 Intercity Buses",
+        flight: "✈️ Flights"
+    };
+    const results = Array.isArray(payload.results) ? payload.results : [];
+    const checkedLabel = formatCheckedAtTimestamp(payload.checked_at);
+
+    let bodyHTML = "";
+    if (results.length > 0) {
+        if (mode === "train") {
+            const classes = Array.from(new Set(results.map(r => r.travel_class).filter(Boolean)));
+            const filtered = filterAndSortTrains(results);
+            bodyHTML = `
+                <div class="transport-filter-bar">
+                    <select onchange="updateTransportFilter('train', 'travelClass', this.value)" aria-label="Filter train class">
+                        <option value="all">All Classes</option>
+                        ${classes.map(c => `<option value="${safeHTML(c)}" ${transportFilters.train.travelClass === c ? "selected" : ""}>Class ${safeHTML(c)}</option>`).join("")}
+                    </select>
+                    <select onchange="updateTransportFilter('train', 'timeWindow', this.value)" aria-label="Filter train departure time">
+                        <option value="all" ${transportFilters.train.timeWindow === "all" ? "selected" : ""}>Any Departure Time</option>
+                        <option value="morning" ${transportFilters.train.timeWindow === "morning" ? "selected" : ""}>Morning (05:00–12:00)</option>
+                        <option value="afternoon" ${transportFilters.train.timeWindow === "afternoon" ? "selected" : ""}>Afternoon (12:00–17:00)</option>
+                        <option value="evening" ${transportFilters.train.timeWindow === "evening" ? "selected" : ""}>Evening (17:00–21:00)</option>
+                        <option value="night" ${transportFilters.train.timeWindow === "night" ? "selected" : ""}>Night (21:00–05:00)</option>
+                    </select>
+                    <select onchange="updateTransportFilter('train', 'sortBy', this.value)" aria-label="Sort trains">
+                        <option value="departure" ${transportFilters.train.sortBy === "departure" ? "selected" : ""}>Sort: Departure Time</option>
+                        <option value="arrival" ${transportFilters.train.sortBy === "arrival" ? "selected" : ""}>Sort: Arrival Time</option>
+                        <option value="fare_asc" ${transportFilters.train.sortBy === "fare_asc" ? "selected" : ""}>Sort: Lowest Fare</option>
+                        <option value="duration_asc" ${transportFilters.train.sortBy === "duration_asc" ? "selected" : ""}>Sort: Shortest Duration</option>
+                    </select>
+                </div>
+                ${renderTrainCardsHTML(filtered)}
+            `;
+        } else if (mode === "bus") {
+            const filtered = filterAndSortBuses(results);
+            bodyHTML = `
+                <div class="transport-filter-bar">
+                    <select onchange="updateTransportFilter('bus', 'acFilter', this.value)" aria-label="Filter bus AC">
+                        <option value="all" ${transportFilters.bus.acFilter === "all" ? "selected" : ""}>AC &amp; Non-AC</option>
+                        <option value="ac" ${transportFilters.bus.acFilter === "ac" ? "selected" : ""}>AC Only</option>
+                        <option value="non_ac" ${transportFilters.bus.acFilter === "non_ac" ? "selected" : ""}>Non-AC Only</option>
+                    </select>
+                    <select onchange="updateTransportFilter('bus', 'coachFilter', this.value)" aria-label="Filter bus seat type">
+                        <option value="all" ${transportFilters.bus.coachFilter === "all" ? "selected" : ""}>Sleeper &amp; Seater</option>
+                        <option value="sleeper" ${transportFilters.bus.coachFilter === "sleeper" ? "selected" : ""}>Sleeper Only</option>
+                        <option value="seater" ${transportFilters.bus.coachFilter === "seater" ? "selected" : ""}>Seater Only</option>
+                    </select>
+                    <select onchange="updateTransportFilter('bus', 'sortBy', this.value)" aria-label="Sort buses">
+                        <option value="fare_asc" ${transportFilters.bus.sortBy === "fare_asc" ? "selected" : ""}>Sort: Lowest Price</option>
+                        <option value="departure" ${transportFilters.bus.sortBy === "departure" ? "selected" : ""}>Sort: Departure Time</option>
+                        <option value="seats_desc" ${transportFilters.bus.sortBy === "seats_desc" ? "selected" : ""}>Sort: Available Seats</option>
+                    </select>
+                </div>
+                ${renderBusCardsHTML(filtered)}
+            `;
+        } else if (mode === "flight") {
+            const airlines = Array.from(new Set(results.map(r => r.airline).filter(Boolean)));
+            const filtered = filterAndSortFlights(results);
+            bodyHTML = `
+                <div class="transport-filter-bar">
+                    <select onchange="updateTransportFilter('flight', 'stopsFilter', this.value)" aria-label="Filter flight stops">
+                        <option value="all" ${transportFilters.flight.stopsFilter === "all" ? "selected" : ""}>All Flights</option>
+                        <option value="nonstop" ${transportFilters.flight.stopsFilter === "nonstop" ? "selected" : ""}>Non-Stop Only</option>
+                        <option value="connecting" ${transportFilters.flight.stopsFilter === "connecting" ? "selected" : ""}>Connecting (1+ Stop)</option>
+                    </select>
+                    <select onchange="updateTransportFilter('flight', 'airlineFilter', this.value)" aria-label="Filter flight airline">
+                        <option value="all">All Airlines</option>
+                        ${airlines.map(a => `<option value="${safeHTML(a)}" ${transportFilters.flight.airlineFilter === a ? "selected" : ""}>${safeHTML(a)}</option>`).join("")}
+                    </select>
+                    <select onchange="updateTransportFilter('flight', 'sortBy', this.value)" aria-label="Sort flights">
+                        <option value="fare_asc" ${transportFilters.flight.sortBy === "fare_asc" ? "selected" : ""}>Sort: Lowest Fare</option>
+                        <option value="departure" ${transportFilters.flight.sortBy === "departure" ? "selected" : ""}>Sort: Departure Time</option>
+                        <option value="duration_asc" ${transportFilters.flight.sortBy === "duration_asc" ? "selected" : ""}>Sort: Shortest Duration</option>
+                    </select>
+                </div>
+                ${renderFlightCardsHTML(filtered)}
+            `;
+        }
+    } else {
+        const messageText = payload.status === "no_results"
+            ? "No services found for the selected date"
+            : (payload.message || payload.error || "Live provider is temporarily unavailable.");
+        bodyHTML = `
+            <div class="transport-notice-box">
+                <p><strong>${safeHTML(payload.data_type || "Provider Notice")}:</strong> ${safeHTML(messageText)}</p>
+                ${payload.booking_url ? `
+                    <a href="${safeHTML(payload.booking_url)}" target="_blank" rel="noopener" class="place-link">
+                        Continue to Official ${mode === "train" ? "IRCTC" : mode === "bus" ? "redBus" : "Flight"} Search →
+                    </a>
+                ` : ""}
+            </div>
+        `;
+    }
+
+    const demoBanner = payload.is_demo
+        ? `<div class="budget-banner warning" style="margin-bottom:10px;"><strong>DEMO DATA:</strong> ${safeHTML(payload.disclaimer || "Simulated data for development only. Do not use for actual travel.")}</div>`
+        : "";
+
+    return `
+        <section class="transport-mode-panel" data-transport-panel="${mode}">
+            <div class="transport-mode-header">
+                <h3>${titles[mode]}</h3>
+                ${getTransportStatusBadge(payload)}
+            </div>
+            <div class="transport-meta-row">
+                <span>Provider: <strong>${safeHTML(payload.provider || "External Portal")}</strong></span>
+                <span>•</span>
+                <span>Status: <strong>${safeHTML(payload.data_type || payload.status)}</strong></span>
+                <span>•</span>
+                <span>Last Checked: ${safeHTML(checkedLabel)}</span>
+            </div>
+            ${demoBanner}
+            ${bodyHTML}
+            <p class="transport-disclaimer">ℹ️ ${safeHTML(payload.disclaimer || "Seats and ticket prices can change before final booking on the operator portal.")}</p>
+        </section>
+    `;
+}
+
+function renderAllTransportResults(modesOrder) {
+    if (!transportResultsEl) return;
+    const html = modesOrder
+        .map(m => renderSingleTransportModePanel(m, transportLastResponses[m]))
+        .filter(Boolean)
+        .join("");
+    transportResultsEl.innerHTML = html
+        ? `<div class="transport-results-stack">${html}</div>`
+        : `<p class="empty-state">No transport results to display.</p>`;
+}
+
+function updateTransportFilter(mode, key, value) {
+    if (!transportFilters[mode]) return;
+    transportFilters[mode][key] = value;
+    const activeModes = ["train", "bus", "flight"].filter(m => transportLastResponses[m]);
+    renderAllTransportResults(activeModes);
+}
+
+function validateTransportFormInputs() {
+    const origin = transportOriginInput?.value.trim() || "";
+    const destination = transportDestinationInput?.value.trim() || "";
+    const tripType = transportTripTypeSelect?.value || "one_way";
+    const departureDate = transportDepartureInput?.value || "";
+    const returnDate = transportReturnInput?.value || "";
+    const passengers = Number(transportPassengersInput?.value || 1);
+    const passengerType = transportPassengerTypeSelect?.value || "adult";
+    const mode = transportModeSelect?.value || "all";
+
+    if (!origin || !destination) {
+        return { error: "Please enter both an origin city and a destination city." };
+    }
+    if (origin.toLowerCase() === destination.toLowerCase()) {
+        return { error: "Origin and destination cannot be the same." };
+    }
+    if (!departureDate) {
+        return { error: "Please choose a departure date." };
+    }
+    const today = getTodayYYYYMMDD();
+    if (departureDate < today) {
+        return { error: "Departure date cannot be in the past." };
+    }
+    if (tripType === "round_trip") {
+        if (!returnDate) {
+            return { error: "Please choose a return date for your round-trip search." };
+        }
+        if (returnDate < departureDate) {
+            return { error: "Return date cannot be earlier than departure date." };
+        }
+    }
+    if (!Number.isInteger(passengers) || passengers < 1 || passengers > 20) {
+        return { error: "Number of passengers must be between 1 and 20." };
+    }
+
+    return {
+        payload: {
+            origin,
+            destination,
+            departure_date: departureDate,
+            return_date: tripType === "round_trip" ? returnDate : "",
+            trip_type: tripType,
+            passengers,
+            passenger_type: passengerType
+        },
+        mode
+    };
+}
+
+async function fetchSingleTransportMode(mode, queryPayload) {
+    const endpointMap = {
+        train: "/api/transport/trains",
+        bus: "/api/transport/buses",
+        flight: "/api/transport/flights"
+    };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+        return await apiRequest(endpointMap[mode], {
+            method: "POST",
+            body: JSON.stringify(queryPayload),
+            signal: controller.signal
+        });
+    } catch (err) {
+        const isAbort = err && err.name === "AbortError";
+        return {
+            mode,
+            status: isAbort ? "provider_timeout" : "provider_error",
+            data_type: isAbort ? "Request Timed Out" : "Backend / Provider Error",
+            provider: mode === "train" ? "IRCTC TIES" : mode === "bus" ? "Bus Partner API" : "Amadeus Flight API",
+            error: isAbort ? "The transport availability request timed out after 20 seconds." : err.message,
+            message: isAbort ? "The transport availability request timed out after 20 seconds." : err.message,
+            results: [],
+            booking_url: mode === "train"
+                ? "https://www.irctc.co.in/nget/train-search"
+                : mode === "bus"
+                    ? "https://www.redbus.in/"
+                    : `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${queryPayload.origin} to ${queryPayload.destination} on ${queryPayload.departure_date}`)}`,
+            checked_at: new Date().toISOString(),
+            disclaimer: "Seats and ticket fares change continuously on official booking portals."
+        };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function runTransportAvailabilitySearch() {
+    if (isTransportSearching) return;
+    clearTransportFeedback();
+
+    const validation = validateTransportFormInputs();
+    if (validation.error) {
+        showTransportFeedback(validation.error, true);
+        return;
+    }
+
+    const { payload, mode } = validation;
+    const modesToQuery = mode === "all" ? ["train", "bus", "flight"] : [mode];
+
+    isTransportSearching = true;
+    if (transportSearchBtn) {
+        transportSearchBtn.disabled = true;
+        transportSearchBtn.textContent = "Checking Availability...";
+    }
+    if (transportResultsEl) {
+        transportResultsEl.innerHTML = loaderHTML(
+            `Checking ${mode === "all" ? "train, bus, and flight" : mode} availability for ${payload.origin} → ${payload.destination}...`
+        );
+    }
+
+    transportLastResponses.train = null;
+    transportLastResponses.bus = null;
+    transportLastResponses.flight = null;
+
+    // Reset mode-specific filters on new route search
+    transportFilters.train = { travelClass: "all", timeWindow: "all", sortBy: "departure" };
+    transportFilters.bus = { acFilter: "all", coachFilter: "all", sortBy: "fare_asc" };
+    transportFilters.flight = { stopsFilter: "all", airlineFilter: "all", sortBy: "fare_asc" };
+
+    try {
+        const responses = await Promise.all(
+            modesToQuery.map(m => fetchSingleTransportMode(m, payload))
+        );
+        modesToQuery.forEach((m, idx) => {
+            transportLastResponses[m] = responses[idx];
+        });
+        renderAllTransportResults(modesToQuery);
+    } finally {
+        isTransportSearching = false;
+        if (transportSearchBtn) {
+            transportSearchBtn.disabled = false;
+            transportSearchBtn.textContent = "Check Transport Availability 🔍";
+        }
+    }
+}
+
+function parseTripDatesForTransport(trip) {
+    const today = getTodayYYYYMMDD();
+    const defaultDep = addDaysYYYYMMDD(today, 1);
+    const days = Math.max(1, Number(trip?.days || 1));
+
+    if (trip?.startDate && /^\d{4}-\d{2}-\d{2}$/.test(trip.startDate)) {
+        const dep = trip.startDate >= today ? trip.startDate : defaultDep;
+        const retRaw = trip.endDate && /^\d{4}-\d{2}-\d{2}$/.test(trip.endDate)
+            ? trip.endDate
+            : addDaysYYYYMMDD(dep, Math.max(0, days - 1));
+        const ret = retRaw >= dep ? retRaw : dep;
+        return {
+            departureDate: dep,
+            returnDate: days > 1 ? ret : "",
+            tripType: days > 1 && ret >= dep ? "round_trip" : "one_way"
+        };
+    }
+
+    const isoMatches = String(trip?.dates || "").match(/\d{4}-\d{2}-\d{2}/g);
+    if (isoMatches && isoMatches.length >= 1) {
+        const dep = isoMatches[0] >= today ? isoMatches[0] : defaultDep;
+        if (isoMatches.length >= 2) {
+            const ret = isoMatches[1] >= dep ? isoMatches[1] : addDaysYYYYMMDD(dep, Math.max(0, days - 1));
+            return { departureDate: dep, returnDate: ret, tripType: "round_trip" };
+        }
+        return {
+            departureDate: dep,
+            returnDate: days > 1 ? addDaysYYYYMMDD(dep, days - 1) : "",
+            tripType: days > 1 ? "round_trip" : "one_way"
+        };
+    }
+
+    return {
+        departureDate: defaultDep,
+        returnDate: days > 1 ? addDaysYYYYMMDD(defaultDep, days - 1) : "",
+        tripType: days > 1 ? "round_trip" : "one_way"
+    };
+}
+
+function launchTransportCheckFromTrip(trip) {
+    if (!trip) {
+        showToast("Please select or generate a trip first.");
+        return;
+    }
+
+    const parsedDates = parseTripDatesForTransport(trip);
+    const originVal = String(trip.origin || "").trim();
+    const destVal = String(trip.destination || "").trim();
+    const passengersVal = Math.max(1, Math.min(20, Number(trip.travelers || 1)));
+
+    if (transportOriginInput) transportOriginInput.value = originVal;
+    if (transportDestinationInput) transportDestinationInput.value = destVal;
+    if (transportPassengersInput) transportPassengersInput.value = String(passengersVal);
+    if (transportTripTypeSelect) transportTripTypeSelect.value = parsedDates.tripType;
+    if (transportDepartureInput) transportDepartureInput.value = parsedDates.departureDate;
+    syncTransportTripTypeUI();
+    if (transportReturnInput && parsedDates.tripType === "round_trip") {
+        transportReturnInput.value = parsedDates.returnDate;
+    }
+    if (transportModeSelect) transportModeSelect.value = "all";
+
+    showPage("transport");
+
+    if (originVal && destVal && originVal.toLowerCase() !== destVal.toLowerCase()) {
+        runTransportAvailabilitySearch();
+    } else {
+        showTransportFeedback("Please enter your starting city to check transport availability.", false);
+        transportOriginInput?.focus();
+    }
+}
+
+function checkCurrentTripTransport() {
+    launchTransportCheckFromTrip(window.currentTrip);
+}
+
+function checkSavedTripTransport(tripId) {
+    const trip = TripStorageService.getAll().find(t => t.id === tripId);
+    if (!trip) {
+        showToast("Saved trip not found.");
+        return;
+    }
+    launchTransportCheckFromTrip(trip);
+}
+
+initTransportDateConstraints();
+syncTransportTripTypeUI();
+
+if (transportTripTypeSelect) {
+    transportTripTypeSelect.addEventListener("change", syncTransportTripTypeUI);
+}
+
+if (transportDepartureInput) {
+    transportDepartureInput.addEventListener("change", () => {
+        if (transportReturnInput && transportDepartureInput.value) {
+            transportReturnInput.min = transportDepartureInput.value;
+            if (transportReturnInput.value && transportReturnInput.value < transportDepartureInput.value) {
+                transportReturnInput.value = transportDepartureInput.value;
+            }
+        }
+    });
+}
+
+if (transportSwapBtn) {
+    transportSwapBtn.addEventListener("click", () => {
+        if (!transportOriginInput || !transportDestinationInput) return;
+        const temp = transportOriginInput.value;
+        transportOriginInput.value = transportDestinationInput.value;
+        transportDestinationInput.value = temp;
+    });
+}
+
+if (transportResetBtn) {
+    transportResetBtn.addEventListener("click", () => {
+        if (transportSearchForm) transportSearchForm.reset();
+        clearTransportFeedback();
+        initTransportDateConstraints();
+        syncTransportTripTypeUI();
+        if (transportResultsEl) {
+            transportResultsEl.innerHTML = `<p class="empty-state">Enter your route, travel dates, and transport mode above to check live provider status or open official booking portals.</p>`;
+        }
+    });
+}
+
+if (transportSearchForm) {
+    transportSearchForm.addEventListener("submit", event => {
+        event.preventDefault();
+        if (typeof syncTransportAnimationBanner === "function") {
+            syncTransportAnimationBanner(transportModeSelect?.value || "all");
+        }
+        runTransportAvailabilitySearch();
+    });
+}
+
+if (transportModeSelect) {
+    transportModeSelect.addEventListener("change", () => {
+        if (typeof syncTransportAnimationBanner === "function") {
+            syncTransportAnimationBanner(transportModeSelect.value);
+        }
+    });
+}
+
+// =====================================================
+// LOTTIE & CSS ANIMATION CONTROLLER (LAZY + ACCESSIBLE)
+// =====================================================
+
+const lottieInstances = new Map();
+const lottieLoadAttempted = new Set();
+let activeAnimPageId = "home";
+
+function prefersReducedMotion() {
+    return typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getFallbackSVGMarkup(kind) {
+    switch (kind) {
+        case "plane":
+            return `<svg width="110" height="56" viewBox="0 0 120 60" fill="none"><path d="M12 34h64l24-8-20-6H44L24 8H16l10 14H8l-4-6H0l4 18z" fill="#42e8d5"/></svg>`;
+        case "globe":
+            return `<svg width="140" height="140" viewBox="0 0 140 140" fill="none"><circle cx="70" cy="70" r="56" fill="#062040" stroke="#42e8d5" stroke-width="3"/><ellipse cx="70" cy="70" rx="28" ry="56" stroke="#42e8d5" stroke-opacity="0.55" stroke-width="2"/><line x1="14" y1="70" x2="126" y2="70" stroke="#42e8d5" stroke-opacity="0.55" stroke-width="2"/></svg>`;
+        case "walker":
+            return `<svg width="70" height="84" viewBox="0 0 80 96" fill="none"><rect x="14" y="34" width="16" height="28" rx="6" fill="#f59e0b"/><circle cx="42" cy="20" r="11" fill="#fbd3b6"/><rect x="30" y="33" width="22" height="30" rx="8" fill="#1e88e5"/><line x1="36" y1="63" x2="28" y2="86" stroke="#93c5fd" stroke-width="6" stroke-linecap="round"/><line x1="46" y1="63" x2="54" y2="86" stroke="#42e8d5" stroke-width="6" stroke-linecap="round"/></svg>`;
+        case "train":
+            return `<svg width="170" height="56" viewBox="0 0 180 60" fill="none"><rect x="8" y="16" width="84" height="30" rx="6" fill="#1e40af"/><path d="M98 16h54l18 16v14H98V16z" fill="#0ea5e9"/><rect x="98" y="36" width="72" height="6" fill="#ffd166"/><circle cx="28" cy="50" r="6" fill="#42e8d5"/><circle cx="72" cy="50" r="6" fill="#42e8d5"/><circle cx="122" cy="50" r="6" fill="#42e8d5"/><circle cx="154" cy="50" r="6" fill="#42e8d5"/></svg>`;
+        case "bus":
+            return `<svg width="130" height="56" viewBox="0 0 140 60" fill="none"><path d="M10 14h104l14 14v18H10V14z" fill="#fb923c"/><rect x="18" y="20" width="24" height="12" rx="2" fill="#e0f2fe"/><rect x="48" y="20" width="24" height="12" rx="2" fill="#e0f2fe"/><rect x="78" y="20" width="24" height="12" rx="2" fill="#e0f2fe"/><circle cx="34" cy="48" r="8" fill="#0f172a" stroke="#42e8d5" stroke-width="2.5"/><circle cx="104" cy="48" r="8" fill="#0f172a" stroke="#42e8d5" stroke-width="2.5"/></svg>`;
+        case "weather":
+            return `<svg width="88" height="88" viewBox="0 0 96 96" fill="none"><circle cx="42" cy="40" r="18" fill="#ffd166"/><ellipse cx="56" cy="56" rx="24" ry="12" fill="#e2f5ff"/></svg>`;
+        case "nearby":
+            return `<svg width="150" height="72" viewBox="0 0 160 80" fill="none"><path d="M20 56 L80 26 L140 52" stroke="#42e8d5" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="20" cy="56" r="7" fill="#42e8d5"/><circle cx="80" cy="26" r="8" fill="#fb7185"/><circle cx="140" cy="52" r="7" fill="#42e8d5"/></svg>`;
+        case "assistant":
+            return `<svg width="56" height="56" viewBox="0 0 64 64" fill="none"><rect x="12" y="16" width="40" height="32" rx="12" fill="#0e2a4d" stroke="#42e8d5" stroke-width="2"/><circle cx="25" cy="31" r="4" fill="#42e8d5"/><circle cx="39" cy="31" r="4" fill="#42e8d5"/></svg>`;
+        default:
+            return `<svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="18" stroke="#42e8d5" stroke-width="2.5"/></svg>`;
+    }
+}
+
+function renderLottieFallback(slotEl) {
+    if (!slotEl) return;
+    slotEl.innerHTML = getFallbackSVGMarkup(slotEl.dataset.fallback || "globe");
+}
+
+function resolveAnimationAssetPath(relPath) {
+    if (window.location.port === "5500") {
+        return relPath;
+    }
+    return relPath.startsWith("/") ? relPath : `${API_BASE_URL}/${relPath}`;
+}
+
+function initLottieSlot(slotEl, { loop = true, autoplay = true, oneShotStopOnEnd = false } = {}) {
+    if (!slotEl || !slotEl.id) return null;
+    const path = slotEl.dataset.lottie;
+    if (!path) return null;
+
+    if (lottieInstances.has(slotEl.id)) {
+        return lottieInstances.get(slotEl.id);
+    }
+    if (lottieLoadAttempted.has(slotEl.id)) {
+        return null;
+    }
+    lottieLoadAttempted.add(slotEl.id);
+
+    if (typeof window.lottie === "undefined" || typeof window.lottie.loadAnimation !== "function") {
+        renderLottieFallback(slotEl);
+        return null;
+    }
+
+    const reduced = prefersReducedMotion();
+    try {
+        slotEl.innerHTML = "";
+        const anim = window.lottie.loadAnimation({
+            container: slotEl,
+            renderer: "svg",
+            loop: reduced ? false : loop,
+            autoplay: reduced ? false : autoplay,
+            path: resolveAnimationAssetPath(path)
+        });
+        anim.addEventListener("data_failed", () => {
+            lottieInstances.delete(slotEl.id);
+            renderLottieFallback(slotEl);
+        });
+        if (reduced) {
+            anim.addEventListener("DOMLoaded", () => anim.goToAndStop(0, true));
+        }
+        if (oneShotStopOnEnd) {
+            slotEl.dataset.walkFinished = "false";
+        }
+        lottieInstances.set(slotEl.id, anim);
+        return anim;
+    } catch (_) {
+        renderLottieFallback(slotEl);
+        return null;
+    }
+}
+
+function replayPlannerWalker() {
+    const mover = document.getElementById("plannerWalkerMover");
+    const walkerSlot = document.getElementById("lottiePlannerWalker");
+    if (!mover || !walkerSlot || prefersReducedMotion()) return;
+
+    walkerSlot.dataset.walkFinished = "false";
+    mover.style.animation = "none";
+    void mover.offsetWidth;
+    mover.style.animation = "";
+
+    const anim = lottieInstances.get("lottiePlannerWalker");
+    if (anim) {
+        anim.goToAndPlay(0, true);
+    }
+}
+
+function activatePageAnimations(pageId) {
+    activeAnimPageId = pageId || "home";
+    const reduced = prefersReducedMotion();
+
+    // Pause all currently loaded Lottie instances not on the active page
+    document.querySelectorAll(".page").forEach(pageEl => {
+        const isCurrent = pageEl.id === activeAnimPageId;
+        pageEl.querySelectorAll(".lottie-slot[data-lottie]").forEach(slot => {
+            const inst = lottieInstances.get(slot.id);
+            if (isCurrent) {
+                if (!inst) {
+                    initLottieSlot(slot, {
+                        loop: true,
+                        autoplay: !reduced,
+                        oneShotStopOnEnd: slot.id === "lottiePlannerWalker"
+                    });
+                } else if (!reduced && slot.dataset.walkFinished !== "true") {
+                    inst.play();
+                }
+            } else if (inst) {
+                inst.pause();
+            }
+        });
+    });
+
+    if (activeAnimPageId === "planner") {
+        replayPlannerWalker();
+    }
+    if (activeAnimPageId === "transport") {
+        syncTransportAnimationBanner(transportModeSelect?.value || "all");
+    }
+}
+
+function updateWeatherAnimation(weatherCode) {
+    const stage = document.getElementById("weatherAnimStage");
+    const slot = document.getElementById("lottieWeatherAnim");
+    const label = document.getElementById("weatherStageLabel");
+    if (!stage || !slot) return;
+
+    let mode = "sunny";
+    let animFile = "animations/weather-sunny.json";
+    let modeText = "Sunny & Clear Sky";
+
+    if ([71, 73, 75, 77, 85, 86].includes(weatherCode)) {
+        mode = "snowy";
+        animFile = "animations/weather-snowy.json";
+        modeText = "Snowfall Conditions";
+    } else if ([51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(weatherCode)) {
+        mode = "rainy";
+        animFile = "animations/weather-rainy.json";
+        modeText = "Rainy & Shower Conditions";
+    } else if ([2, 3, 45, 48].includes(weatherCode)) {
+        mode = "cloudy";
+        animFile = "animations/weather-cloudy.json";
+        modeText = "Cloudy & Drifting Sky";
+    }
+
+    stage.classList.remove("weather-mode-sunny", "weather-mode-cloudy", "weather-mode-rainy", "weather-mode-snowy");
+    stage.classList.add(`weather-mode-${mode}`);
+    if (label) label.textContent = modeText;
+
+    if (slot.dataset.lottie !== animFile) {
+        slot.dataset.lottie = animFile;
+        const oldInst = lottieInstances.get(slot.id);
+        if (oldInst && typeof oldInst.destroy === "function") {
+            oldInst.destroy();
+        }
+        lottieInstances.delete(slot.id);
+        lottieLoadAttempted.delete(slot.id);
+        initLottieSlot(slot, { loop: true, autoplay: !prefersReducedMotion() && activeAnimPageId === "weather" });
+    }
+}
+
+function syncTransportAnimationBanner(mode) {
+    const banner = document.getElementById("transportAnimBanner");
+    if (!banner) return;
+
+    const sceneMap = {
+        flight: `
+            <div class="anim-scene-card scene-flight">
+                <div class="scene-clouds"></div>
+                <div class="flight-takeoff-mover">
+                    <div class="lottie-slot" id="lottieTransportDynamic" data-lottie="animations/airplane-flight.json" data-fallback="plane"></div>
+                </div>
+                <span class="scene-caption">Flight Availability Search</span>
+            </div>
+        `,
+        train: `
+            <div class="anim-scene-card scene-train">
+                <div class="rail-scenery"></div>
+                <div class="train-track-mover">
+                    <div class="lottie-slot" id="lottieTransportDynamic" data-lottie="animations/passenger-train.json" data-fallback="train"></div>
+                </div>
+                <div class="railway-track"></div>
+                <span class="scene-caption">Train Availability Search</span>
+            </div>
+        `,
+        bus: `
+            <div class="anim-scene-card scene-bus">
+                <div class="bus-scenery"></div>
+                <div class="bus-road-mover">
+                    <div class="lottie-slot" id="lottieTransportDynamic" data-lottie="animations/tourist-bus.json" data-fallback="bus"></div>
+                </div>
+                <div class="asphalt-road"></div>
+                <span class="scene-caption">Bus Availability Search</span>
+            </div>
+        `
+    };
+
+    const existingDyn = lottieInstances.get("lottieTransportDynamic");
+    if (existingDyn && typeof existingDyn.destroy === "function") {
+        existingDyn.destroy();
+    }
+    lottieInstances.delete("lottieTransportDynamic");
+    lottieLoadAttempted.delete("lottieTransportDynamic");
+
+    if (mode === "all") {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+        return;
+    }
+
+    const markup = sceneMap[mode];
+    if (!markup) return;
+    banner.innerHTML = markup;
+    banner.classList.remove("hidden");
+    const dynSlot = document.getElementById("lottieTransportDynamic");
+    if (dynSlot) {
+        initLottieSlot(dynSlot, { loop: true, autoplay: !prefersReducedMotion() });
+    }
+}
+
+// Stop Trip Planner character walking animation cleanly once it arrives at the rest pin
+const plannerWalkerMoverEl = document.getElementById("plannerWalkerMover");
+if (plannerWalkerMoverEl) {
+    plannerWalkerMoverEl.addEventListener("animationend", () => {
+        const walkerSlot = document.getElementById("lottiePlannerWalker");
+        if (walkerSlot) walkerSlot.dataset.walkFinished = "true";
+        const inst = lottieInstances.get("lottiePlannerWalker");
+        if (inst) {
+            inst.goToAndStop(0, true);
+        }
+    });
+}
+
+// Pause all Lottie animations when browser tab is hidden
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        lottieInstances.forEach(inst => inst.pause());
+    } else {
+        activatePageAnimations(activeAnimPageId);
+    }
+});
+
+// Initialize animations only for the initial visible Home page
+activatePageAnimations("home");
